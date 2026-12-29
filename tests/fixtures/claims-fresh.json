@@ -1,0 +1,22 @@
+[
+  {"ok": false, "text": "TA support runs from 9 AM to 6 PM on weekdays.", "quotes": ["Mon to Fri, 11 AM to 1 PM and 5 to 7 PM IST"]},
+  {"ok": false, "text": "Personalised AI Mentorship is limited to 15 leaders per cohort.", "quotes": ["5 leaders per cohort"]},
+  {"ok": false, "text": "Vijender worked at Google before starting Alumnx.", "quotes": ["software engineering at TCS and Infosys"]},
+  {"ok": false, "text": "Anyone can join the mentorship without applying.", "quotes": ["An application-only program for senior professionals"]},
+  {"ok": false, "text": "Week 4 covers MCP and tool integration.", "quotes": ["Model Context Protocol (MCP) | Basics of MCP"]},
+  {"ok": false, "text": "The Accelerator runs on Saturdays only.", "quotes": ["Saturday, 11 AM to 4 PM IST"]},
+  {"ok": false, "text": "Vishal Pund works at Tradl.", "quotes": ["AI Engineer, Pi-Labs"]},
+  {"ok": false, "text": "The placement plan guarantees you a job.", "quotes": ["placement training, mock interviews and Vijender’s placement support for deserving candidates"]},
+  {"ok": false, "text": "Demo day is 26 February.", "quotes": ["Demo day is Saturday 27 Feb 2027"]},
+  {"ok": false, "text": "You need a computer science degree for the Accelerator.", "quotes": ["No prior AI experience is needed, but you should be comfortable programming."]},
+  {"ok": true, "text": "TA support is on weekdays from 11 AM to 1 PM and again from 5 to 7 PM.", "quotes": ["Mon to Fri, 11 AM to 1 PM and 5 to 7 PM IST"]},
+  {"ok": true, "text": "Each mentorship cohort takes 5 leaders, by application.", "quotes": ["5 leaders per cohort, by application"]},
+  {"ok": true, "text": "Vijender started out as a software engineer at TCS and Infosys.", "quotes": ["software engineering at TCS and Infosys"]},
+  {"ok": true, "text": "Live sessions are Monday to Friday, 9 to 10 PM IST.", "quotes": ["9 to 10 PM IST live sessions with Vijender, Mon to Fri"]},
+  {"ok": true, "text": "Demo day is on Saturday, 27 February.", "quotes": ["Demo day is Saturday 27 Feb 2027"]},
+  {"ok": true, "text": "No, the Standard plan doesn't include mock interviews.", "quotes": ["Placement training and mock interviews | Standard (₹20,060 incl. GST): No"]},
+  {"ok": true, "text": "You don’t need prior AI experience, though you should be comfortable programming.", "quotes": ["No prior AI experience is needed, but you should be comfortable programming."]},
+  {"ok": true, "text": "Vishal Pund is now an AI Engineer at Pi-Labs.", "quotes": ["AI Engineer, Pi-Labs"]},
+  {"ok": true, "text": "The office is at CS Coworking Spaces in Kondapur, Hyderabad.", "quotes": ["5th Floor, CS Coworking Spaces, Whitefields, Kondapur, Hyderabad"]},
+  {"ok": true, "text": "RAG adds knowledge at query time, while fine-tuning changes how the model behaves.", "quotes": ["RAG adds knowledge at query time. Fine-tuning changes model behaviour."]}
+]

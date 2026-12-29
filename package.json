@@ -1,0 +1,53 @@
+{
+  "name": "alumnx-assistant",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run db:migrate --if-present && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node scripts/migrate.mjs",
+    "kb:build": "node scripts/build-kb.mjs",
+    "eval": "tsx evals/run.ts",
+    "fake:gemini": "tsx tests/fakes/gemini.ts",
+    "fake:portal": "tsx tests/fakes/portal.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.1",
+    "@fontsource-variable/ibm-plex-sans": "^6.0.1",
+    "@google/genai": "^3.12.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@vercel/functions": "^4.0.8",
+    "libphonenumber-js": "^1.13.19",
+    "lucide-react": "^1.96.0",
+    "mammoth": "^1.13.1",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "unpdf": "^3.1.1",
+    "word-extractor": "^1.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cheerio": "^1.2.0",
+    "docx": "^9.22.0",
+    "express": "^5.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,34 @@
+// Every setting the server reads from the environment.
+const usd = (value: string | undefined, fallback: number) => Math.round(Number(value ?? fallback) * 1e9);
+
+export const config = {
+  get databaseUrl() { return required('DATABASE_URL'); },
+  get sessionSecret() { return required('SESSION_SECRET'); },
+  get geminiKey() { return required('GEMINI_API_KEY'); },
+  get geminiBaseUrl() { return process.env.GEMINI_BASE_URL; },
+  get model() { return process.env.GEMINI_MODEL || 'gemini-flash-latest'; },
+  get backupModel() { return process.env.GEMINI_BACKUP_MODEL || undefined; },
+  get portalUrl() { return process.env.ALUMNX_MCP_URL || undefined; },
+  get evalSecret() { return process.env.EVAL_SECRET || undefined; },
+  get cronSecret() { return process.env.CRON_SECRET || undefined; },
+  get dailyBudget() { return { public: usd(process.env.DAILY_BUDGET_USD, 1.5), eval: usd(process.env.EVAL_BUDGET_USD, 3) }; },
+};
+
+export const limits = {
+  fileBytes: 4_000_000,
+  messageChars: 2000,
+  attemptsPerTurn: 3,
+  leaseMs: 60_000,
+  chatMs: 90_000,
+  resumeMs: 150_000,
+  messagesPerMinute: 12,
+  /** Per IP address and day. A chat message counts 1, a resume run counts 4. */
+  ipUnitsPerDay: Number(process.env.IP_UNITS_PER_DAY ?? 80),
+  resumesPerHour: 6,
+};
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+}

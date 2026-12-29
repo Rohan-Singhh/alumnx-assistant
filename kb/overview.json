@@ -1,0 +1,144 @@
+{
+ "version": 1,
+ "hash": "859715b4659d",
+ "sections": [
+  {
+   "id": "6",
+   "title": "FDE Talent Hunt",
+   "lines": [
+    {
+     "kind": "h",
+     "text": "6. FDE Talent Hunt"
+    },
+    {
+     "kind": "p",
+     "text": "An individual challenge from Alumnx AI Labs for engineers who want to become Forward Deployed Engineers. You get a problem statement and build one AI agent to solve it. The best submissions win a paid internship at Alumnx AI Labs or a personal referral from Vijender, and every participant gets a certificate."
+    },
+    {
+     "kind": "row",
+     "text": "| Solo individual challenge | 29 Dec 2026 hunt starts, 11:00 AM IST | 3 Jan 2027 submission deadline, 23:59:59 IST |"
+    },
+    {
+     "kind": "h",
+     "text": "Prizes"
+    },
+    {
+     "kind": "row",
+     "text": "| Rank | What you get |"
+    },
+    {
+     "kind": "row",
+     "text": "| Ranks 1 and 2 | A paid 2-month FDE internship at Alumnx AI Labs. The top 2 are announced as interns on 7 January. |"
+    },
+    {
+     "kind": "row",
+     "text": "| Ranks 3 to 5 | A personal referral from Vijender (IIT Guwahati, 20+ years in IT) for FDE and AI Engineer roles. |"
+    },
+    {
+     "kind": "row",
+     "text": "| Top 10 | Interview calls. |"
+    },
+    {
+     "kind": "h",
+     "text": "How to participate"
+    },
+    {
+     "kind": "p",
+     "text": "There are six steps. The first three are actions for you and the last three are what we do."
+    },
+    {
+     "kind": "row",
+     "text": "| Step | What happens |"
+    },
+    {
+     "kind": "row",
+     "text": "| 1. Join the WhatsApp community (from 29 Dec) | Join the official group. The problem statement is in the group description. Ask your doubts, questions and clarifications in the group anytime. You also get the daily live sessions and updates. |"
+    },
+    {
+     "kind": "row",
+     "text": "| 2. Submit your Agent Architecture (29 Dec to 2 Jan) | This is your plan, not the finished product. Give your process flow and architecture in a flowchart style, showing your agent and its tools, through the architecture form. If you are eligible, you will receive Gemini API credits from us to use in your agent. |"
+    },
+    {
+     "kind": "row",
+     "text": "| 3. Submit deliverables (by 3 Jan) | Submit your GitHub repository URL, deployed application URL and a 2 to 3 minute explanation video through the deliverables form, before the deadline. All three are mandatory. |"
+    },
+    {
+     "kind": "row",
+     "text": "| 4. Feedback of your submission | Feedback on your submission is sent to you by email. |"
+    },
+    {
+     "kind": "row",
+     "text": "| 5. Interview calls | The top 10 get an interview call. |"
+    },
+    {
+     "kind": "row",
+     "text": "| 6. Results (7 Jan) | The top 2 participants are announced as interns on 7 January. The next 3 get a personal referral from Vijender for FDE and AI Engineer roles. Every participant gets a certificate. |"
+    },
+    {
+     "kind": "h",
+     "text": "Deliverables"
+    },
+    {
+     "kind": "p",
+     "text": "Individual participation. All three deliverables are mandatory."
+    },
+    {
+     "kind": "li",
+     "text": "- GitHub repository URL. Public, or add us as a collaborator if private."
+    },
+    {
+     "kind": "li",
+     "text": "- Deployed application URL. A link we can open and test."
+    },
+    {
+     "kind": "li",
+     "text": "- Explanation video (2 to 3 minutes). A walkthrough of what you built and how. It should be viewable by anyone with the link."
+    },
+    {
+     "kind": "h",
+     "text": "Mentoring during the hunt"
+    },
+    {
+     "kind": "li",
+     "text": "- Live sessions with Vijender. Every day, 8:30 to 9 PM IST. The meeting link is shared in the WhatsApp group."
+    },
+    {
+     "kind": "li",
+     "text": "- FDE career counselling. Guidance on building your FDE career."
+    },
+    {
+     "kind": "li",
+     "text": "- Doubt resolution. Ask anytime in the WhatsApp group."
+    },
+    {
+     "kind": "h",
+     "text": "Why join"
+    },
+    {
+     "kind": "li",
+     "text": "- The hunt runs from 29 Dec to 3 Jan, so you can finish it in about a week."
+    },
+    {
+     "kind": "li",
+     "text": "- You build something real that goes straight into your portfolio."
+    },
+    {
+     "kind": "li",
+     "text": "- You get feedback from an experienced engineer and entrepreneur."
+    },
+    {
+     "kind": "li",
+     "text": "- It is a direct route to a paid internship at Alumnx AI Labs or a referral from Vijender."
+    },
+    {
+     "kind": "row",
+     "text": "| Join the hunt Page and details: alumnx.com/fde-talent-hunt Questions: ask in the WhatsApp group, https://chat.whatsapp.com/IqvSblln3sbDHO5sHVXFPJ |"
+    },
+    {
+     "kind": "p",
+     "text": "alumnx.com · support@alumnx.com · +91 99490 14298Page"
+    }
+   ]
+  }
+ ]
+}
