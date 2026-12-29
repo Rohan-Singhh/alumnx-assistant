@@ -2,8 +2,14 @@
 
 export type Mood = 'happy' | 'neutral' | 'not_happy';
 export type Topic =
-  | 'fees_plans' | 'schedule_curriculum' | 'eligibility' | 'career_advice'
-  | 'jobs_resume' | 'talent_hunt' | 'company_founder' | 'other';
+  | 'fees_plans'
+  | 'schedule_curriculum'
+  | 'eligibility'
+  | 'career_advice'
+  | 'jobs_resume'
+  | 'talent_hunt'
+  | 'company_founder'
+  | 'other';
 export type Outcome = 'answered' | 'partial' | 'not_in_kb' | 'jobs' | 'chat';
 export type WorkMode = 'remote' | 'office' | 'hybrid' | 'any';
 export type FileKind = 'pdf' | 'word' | 'sample';
@@ -14,12 +20,26 @@ export type Stage = 'thinking' | 'checking' | 'reading' | 'searching' | 'filteri
 export type CallStage = 'agent' | 'agent_retry' | 'resume_read' | 'job_compare' | 'label';
 
 export type ErrorCode =
-  | 'model_down' | 'deadline' | 'budget' | 'rate_limited' | 'gave_up'
-  | 'busy' | 'bad_file' | 'reload' | 'internal';
+  | 'model_down'
+  | 'deadline'
+  | 'budget'
+  | 'rate_limited'
+  | 'gave_up'
+  | 'busy'
+  | 'bad_file'
+  | 'reload'
+  | 'internal';
 
 export type SourceDoc = 'kb' | 'overview';
 /** An exact passage in one of the two Alumnx documents. */
-export type Cite = { doc: SourceDoc; section: string; title: string; start: number; end: number; text: string };
+export type Cite = {
+  doc: SourceDoc;
+  section: string;
+  title: string;
+  start: number;
+  end: number;
+  text: string;
+};
 
 export type Block =
   | { source: 'kb' | 'overview'; text: string; cites: Cite[] }
@@ -79,9 +99,21 @@ export type StreamEvent =
 export type ConversationSummary = { id: string; title: string; preview: string; at: string };
 
 export type CallCost = {
-  stage: CallStage; model: string; input: number; cached: number; output: number; thinking: number; costNano: number; ms: number;
+  stage: CallStage;
+  model: string;
+  input: number;
+  cached: number;
+  output: number;
+  thinking: number;
+  costNano: number;
+  ms: number;
 };
-export type CostDetail = { calls: CallCost[]; turnNano: number; conversationNano: number; conversationTokens: number };
+export type CostDetail = {
+  calls: CallCost[];
+  turnNano: number;
+  conversationNano: number;
+  conversationTokens: number;
+};
 
 export type Resume = {
   name?: string;
@@ -90,6 +122,8 @@ export type Resume = {
   years: number;
   city?: string;
   education: string[];
+  /** Job searches worth running for this person. */
+  searches: string[];
 };
 export type Profile = { city?: string; workMode?: WorkMode; targetRole?: string; resume?: Resume };
 
@@ -112,6 +146,16 @@ export type Dashboard = {
   conversations: DashboardChat[];
 };
 export type DashboardChat = {
-  id: string; mine: boolean; test: boolean; title: string; at: string;
-  topic?: Topic; human?: Mood; ai?: Mood; turns: number; input: number; output: number; nano: number;
+  id: string;
+  mine: boolean;
+  test: boolean;
+  title: string;
+  at: string;
+  topic?: Topic;
+  human?: Mood;
+  ai?: Mood;
+  turns: number;
+  input: number;
+  output: number;
+  nano: number;
 };

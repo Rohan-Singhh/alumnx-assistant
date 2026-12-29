@@ -1,4 +1,22 @@
-.logo { width: 42px; height: 42px; flex: none; border-radius: 14px; background: #fff; display: grid; gap: 3px; padding: 10px 9px; align-content: center; }
-.logo i { height: 4px; background: var(--pine); }
-.logo i:nth-child(2) { width: 78%; background: var(--highlight); }
-.logo i:nth-child(3) { width: 55%; }
+.logo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 14px;
+  background: #fff;
+  display: grid;
+  gap: 3px;
+  padding: 10px 9px;
+  align-content: center;
+}
+.logo i {
+  height: 4px;
+  background: var(--pine);
+}
+.logo i:nth-child(2) {
+  width: 78%;
+  background: var(--highlight);
+}
+.logo i:nth-child(3) {
+  width: 55%;
+}

@@ -6,7 +6,11 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next();
   if (!sessionHash(request.cookies.get(COOKIE)?.value)) {
     response.cookies.set(COOKIE, newSession(), {
-      httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && request.nextUrl.hostname !== 'localhost', path: '/', maxAge: COOKIE_DAYS * 86_400,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production' && request.nextUrl.hostname !== 'localhost',
+      path: '/',
+      maxAge: COOKIE_DAYS * 86_400,
     });
     response.headers.set('cache-control', 'private, no-store');
   }

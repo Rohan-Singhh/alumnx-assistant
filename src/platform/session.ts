@@ -25,8 +25,10 @@ export function sessionHash(cookie: string | undefined): string | null {
 
 export const hashIp = (ip: string) => sign(`ip:${ip}`).slice(0, 24);
 
-export function readCookie(request: Request): string | undefined {
-  const pair = (request.headers.get('cookie') ?? '').split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`));
+function readCookie(request: Request): string | undefined {
+  const pair = (request.headers.get('cookie') ?? '')
+    .split(/;\s*/)
+    .find((part) => part.startsWith(`${COOKIE}=`));
   return pair?.slice(COOKIE.length + 1);
 }
 
@@ -35,7 +37,9 @@ export async function ensureVisitor(request: Request): Promise<string | null> {
   const hash = sessionHash(readCookie(request));
   if (!hash) return null;
   const { rows } = await db().query(
-    'insert into visitor (session_hash) values ($1) on conflict (session_hash) do update set last_seen_at = now() returning id', [hash]);
+    'insert into visitor (session_hash) values ($1) on conflict (session_hash) do update set last_seen_at = now() returning id',
+    [hash],
+  );
   return rows[0].id;
 }
 /** The visitor for this request, if they have sent anything yet. */

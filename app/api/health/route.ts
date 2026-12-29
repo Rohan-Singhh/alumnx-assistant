@@ -6,7 +6,12 @@ import { json } from '@/src/platform/http';
 
 /** For the uptime check. Says whether each part is ready, never why, and holds no secrets. */
 export async function GET() {
-  const database = await db().query('select 1 from turn limit 1').then(() => true, () => false);
+  const database = await db()
+    .query('select 1 from turn limit 1')
+    .then(
+      () => true,
+      () => false,
+    );
   const model = !!process.env.GEMINI_API_KEY;
   const portal = !!config.portalUrl;
   const priced = priceFor(config.model, today()).id !== 'unknown';

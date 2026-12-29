@@ -1,11 +1,17 @@
-import { ApiError, GoogleGenAI, type Content, type FunctionDeclaration, type GenerateContentResponse } from '@google/genai';
+import {
+  ApiError,
+  GoogleGenAI,
+  type Content,
+  type FunctionDeclaration,
+  type GenerateContentResponse,
+} from '@google/genai';
 import { withBudget, type Spender } from '../costs/budget';
 import type { CallStage } from '../contracts';
 import { config } from '../platform/config';
 import { AppError } from '../platform/errors';
 import { errorTag, log } from '../platform/log';
 
-export type Request = {
+type Request = {
   stage: CallStage;
   system: string;
   contents: Content[];
@@ -17,13 +23,15 @@ export type Request = {
   /** Or a JSON answer in this shape. */
   schema?: unknown;
 };
-export type Answer = { content: Content; text: string; calls: { name: string; id?: string; args: Record<string, unknown> }[]; finish: string };
+export type FunctionCall = { name: string; id?: string; args: Record<string, unknown> };
+type Answer = { content: Content; text: string; calls: FunctionCall[]; finish: string };
 
 let client: GoogleGenAI | undefined;
-const gemini = () => (client ??= new GoogleGenAI({
-  apiKey: config.geminiKey,
-  httpOptions: config.geminiBaseUrl ? { baseUrl: config.geminiBaseUrl } : undefined,
-}));
+const gemini = () =>
+  (client ??= new GoogleGenAI({
+    apiKey: config.geminiKey,
+    httpOptions: config.geminiBaseUrl ? { baseUrl: config.geminiBaseUrl } : undefined,
+  }));
 
 /** One model call, inside the budget. If Google is overloaded or over quota, one try on the backup model. */
 export async function generate(request: Request, spender: Spender): Promise<Answer> {
@@ -43,7 +51,9 @@ export async function generate(request: Request, spender: Spender): Promise<Answ
 
 async function call(model: string, r: Request, spender: Spender): Promise<Answer> {
   // Three characters per token overestimates English, which is what a safety cap wants.
-  const maxInput = Math.ceil((r.system.length + JSON.stringify([r.contents, r.tools ?? r.schema ?? '']).length) / 3);
+  const maxInput = Math.ceil(
+    (r.system.length + JSON.stringify([r.contents, r.tools ?? r.schema ?? '']).length) / 3,
+  );
   return withBudget({ ...spender, stage: r.stage, model, maxInput, maxOutput: r.maxOutput }, async () => {
     const timeout = AbortSignal.timeout(r.timeoutMs);
     const signal = r.signal ? AbortSignal.any([r.signal, timeout]) : timeout;
@@ -59,7 +69,12 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
           thinkingConfig: { thinkingLevel: 'LOW' as never },
           ...(r.tools && {
             tools: [{ functionDeclarations: r.tools.declarations }],
-            toolConfig: { functionCallingConfig: { mode: 'ANY' as never, ...(r.tools.only && { allowedFunctionNames: r.tools.only }) } },
+            toolConfig: {
+              functionCallingConfig: {
+                mode: 'ANY' as never,
+                ...(r.tools.only && { allowedFunctionNames: r.tools.only }),
+              },
+            },
           }),
           ...(r.schema ? { responseMimeType: 'application/json', responseJsonSchema: r.schema } : {}),
         },
@@ -73,8 +88,15 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
     return {
       value: {
         content: candidate?.content ?? { role: 'model', parts: [] },
-        text: (candidate?.content?.parts ?? []).filter((p) => p.text && !p.thought).map((p) => p.text).join(''),
-        calls: (response.functionCalls ?? []).map((c) => ({ name: c.name ?? '', id: c.id, args: c.args ?? {} })),
+        text: (candidate?.content?.parts ?? [])
+          .filter((p) => p.text && !p.thought)
+          .map((p) => p.text)
+          .join(''),
+        calls: (response.functionCalls ?? []).map((c) => ({
+          name: c.name ?? '',
+          id: c.id,
+          args: c.args ?? {},
+        })),
         finish: candidate?.finishReason ?? 'NONE',
       },
       usage: {
@@ -88,12 +110,13 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
 }
 
 const isTemporary = (error: unknown) =>
-  (error instanceof ApiError && (error.status === 429 || error.status >= 500))
-  || (error instanceof AppError && error.code === 'deadline')
-  || (error instanceof TypeError); // fetch could not connect
+  (error instanceof ApiError && (error.status === 429 || error.status >= 500)) ||
+  (error instanceof AppError && error.code === 'deadline') ||
+  error instanceof TypeError; // fetch could not connect
 const asAppError = (error: unknown) => {
   if (error instanceof AppError) return error;
-  if (error instanceof ApiError || error instanceof TypeError) return new AppError('model_down', errorTag(error));
+  if (error instanceof ApiError || error instanceof TypeError)
+    return new AppError('model_down', errorTag(error));
   return error;
 };
 

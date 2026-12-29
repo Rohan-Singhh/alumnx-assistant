@@ -8,6 +8,8 @@ export async function allow(key: string, limit: number, windowSeconds: number, u
      values ($1, to_timestamp(floor(extract(epoch from now()) / $3) * $3), $4)
      on conflict (key, window_start) do update set used = rate_bucket.used + $4
        where rate_bucket.used + $4 <= $2
-     returning used`, [key, limit, windowSeconds, units]);
+     returning used`,
+    [key, limit, windowSeconds, units],
+  );
   return rowCount === 1;
 }

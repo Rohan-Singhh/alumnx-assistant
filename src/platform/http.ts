@@ -7,7 +7,8 @@ export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID
 
 const headers = { 'cache-control': 'no-store' };
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
-export const fail = (code: ErrorCode, status: number, message?: string) => json({ type: 'error', code, retryable: false, message }, status);
+export const fail = (code: ErrorCode, status: number, message?: string) =>
+  json({ type: 'error', code, retryable: false, message }, status);
 export const notFound = () => fail('internal', 404, 'Not found');
 
 /** Refuses requests that another website makes with this person's cookie. */
@@ -19,7 +20,9 @@ export function sameOrigin(request: Request): boolean {
 }
 
 /** Wraps a route that needs a visitor. Unexpected errors are logged by type and never shown. */
-export function withVisitor<P>(handle: (request: Request, visitorId: string, params: P) => Promise<Response>) {
+export function withVisitor<P>(
+  handle: (request: Request, visitorId: string, params: P) => Promise<Response>,
+) {
   return async (request: Request, context: { params: Promise<P> }): Promise<Response> => {
     try {
       if (request.method !== 'GET' && !sameOrigin(request)) return fail('internal', 403);

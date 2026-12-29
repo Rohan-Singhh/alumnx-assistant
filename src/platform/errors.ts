@@ -2,7 +2,12 @@ import type { ErrorCode } from '../contracts';
 
 /** An error we expect and can explain to the person. Anything else becomes "internal". */
 export class AppError extends Error {
-  constructor(readonly code: ErrorCode, message: string = code) { super(message); }
+  constructor(
+    readonly code: ErrorCode,
+    message: string = code,
+  ) {
+    super(message);
+  }
 }
 const FINAL: ErrorCode[] = ['gave_up', 'bad_file', 'rate_limited', 'budget'];
 export const isRetryable = (code: ErrorCode) => !FINAL.includes(code);

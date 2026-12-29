@@ -2,16 +2,36 @@
 const usd = (value: string | undefined, fallback: number) => Math.round(Number(value ?? fallback) * 1e9);
 
 export const config = {
-  get databaseUrl() { return required('DATABASE_URL'); },
-  get sessionSecret() { return required('SESSION_SECRET'); },
-  get geminiKey() { return required('GEMINI_API_KEY'); },
-  get geminiBaseUrl() { return process.env.GEMINI_BASE_URL; },
-  get model() { return process.env.GEMINI_MODEL || 'gemini-flash-latest'; },
-  get backupModel() { return process.env.GEMINI_BACKUP_MODEL || undefined; },
-  get portalUrl() { return process.env.ALUMNX_MCP_URL || undefined; },
-  get evalSecret() { return process.env.EVAL_SECRET || undefined; },
-  get cronSecret() { return process.env.CRON_SECRET || undefined; },
-  get dailyBudget() { return { public: usd(process.env.DAILY_BUDGET_USD, 1.5), eval: usd(process.env.EVAL_BUDGET_USD, 3) }; },
+  get databaseUrl() {
+    return required('DATABASE_URL');
+  },
+  get sessionSecret() {
+    return required('SESSION_SECRET');
+  },
+  get geminiKey() {
+    return required('GEMINI_API_KEY');
+  },
+  get geminiBaseUrl() {
+    return process.env.GEMINI_BASE_URL;
+  },
+  get model() {
+    return process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  },
+  get backupModel() {
+    return process.env.GEMINI_BACKUP_MODEL || undefined;
+  },
+  get portalUrl() {
+    return process.env.ALUMNX_MCP_URL || undefined;
+  },
+  get evalSecret() {
+    return process.env.EVAL_SECRET || undefined;
+  },
+  get cronSecret() {
+    return process.env.CRON_SECRET || undefined;
+  },
+  get dailyBudget() {
+    return { public: usd(process.env.DAILY_BUDGET_USD, 1.5), eval: usd(process.env.EVAL_BUDGET_USD, 3) };
+  },
 };
 
 export const limits = {

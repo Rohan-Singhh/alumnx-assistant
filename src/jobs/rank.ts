@@ -22,15 +22,21 @@ export function whyNot(job: Job, years: number, wants: Wants): Reason | null {
   if (!job.url) return 'no_link';
   if (place.abroad) return 'outside_india';
   if (wants.mode === 'remote' && place.mode !== 'remote') return 'not_remote';
-  if (wants.cities.length && place.mode !== 'remote' && place.cities.length && !place.cities.some((c) => wants.cities.includes(c))) return 'wrong_city';
+  if (
+    wants.cities.length &&
+    place.mode !== 'remote' &&
+    place.cities.length &&
+    !place.cities.some((c) => wants.cities.includes(c))
+  )
+    return 'wrong_city';
   if (level && level.min - years > (level.min >= 5 ? 1.5 : 1)) return 'too_senior';
   if (level?.intern && years >= 2) return 'too_junior';
   return null;
 }
 
 const POINTS = { yes: 1, close: 0.5, no: 0 };
-export const WEIGHTS: Score = { skills: 50, level: 25, role: 15, city: 10 };
-export const SHOW_FROM = 60;
+const WEIGHTS: Score = { skills: 50, level: 25, role: 15, city: 10 };
+const SHOW_FROM = 60;
 
 export type Ranked = { job: Compared; score: Score & { total: number }; full: boolean };
 
@@ -38,7 +44,7 @@ export type Ranked = { job: Compared; score: Score & { total: number }; full: bo
  * 50 points for skills, 25 for level, 15 for role, 10 for city. Only what the portal states is scored,
  * then scaled to 100. With fewer than two listed skills the result is not "full" and no number is shown.
  */
-export function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wants): Ranked {
+function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wants): Ranked {
   const level = parseLevel(job);
   const place = parsePlace(job);
   const needs = job.needs ?? [];
@@ -62,14 +68,28 @@ export function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wan
   const points = known.reduce((sum, k) => sum + WEIGHTS[k] * parts[k]!, 0);
   const show = (k: keyof Score) => Math.round(WEIGHTS[k] * (parts[k] ?? 0));
   return {
-    job, full,
-    score: { skills: show('skills'), level: show('level'), role: show('role'), city: show('city'), total: Math.round((100 * points) / possible) },
+    job,
+    full,
+    score: {
+      skills: show('skills'),
+      level: show('level'),
+      role: show('role'),
+      city: show('city'),
+      total: Math.round((100 * points) / possible),
+    },
   };
 }
 
 /** The best five or fewer. If nothing qualifies, up to three near misses, marked as such. */
-export function rank(jobs: Compared[], resume: Pick<Resume, 'years' | 'city'>, wants: Wants): { top: Ranked[]; close: Ranked[]; weak: number } {
-  const best = (a: Ranked, b: Ranked) => b.score.total - a.score.total || b.score.skills - a.score.skills || a.job.title.localeCompare(b.job.title);
+export function rank(
+  jobs: Compared[],
+  resume: Pick<Resume, 'years' | 'city'>,
+  wants: Wants,
+): { top: Ranked[]; close: Ranked[]; weak: number } {
+  const best = (a: Ranked, b: Ranked) =>
+    b.score.total - a.score.total ||
+    b.score.skills - a.score.skills ||
+    a.job.title.localeCompare(b.job.title);
   const all = jobs.map((job) => score(job, resume, wants)).sort(best);
   const full = all.filter((r) => r.full && r.score.total >= SHOW_FROM);
   const limited = all.filter((r) => !r.full && (r.job.roleFit ?? 0) >= 0.5);

@@ -11,7 +11,7 @@ const MAX_CHARS = 20_000;
 const MAX_UNPACKED = 30_000_000;
 
 /** Goes by the file's own bytes. A name or a declared type can lie. */
-export function fileKind(bytes: Uint8Array): 'pdf' | 'docx' | 'doc' | null {
+function fileKind(bytes: Uint8Array): 'pdf' | 'docx' | 'doc' | null {
   const starts = (...b: number[]) => b.every((v, i) => bytes[i] === v);
   if (starts(0x25, 0x50, 0x44, 0x46)) return 'pdf';
   if (starts(0x50, 0x4b, 0x03, 0x04)) return 'docx';
@@ -28,15 +28,33 @@ export async function extractText(bytes: Uint8Array): Promise<string> {
   if (!kind) throw new AppError('bad_file', 'That file isn’t a PDF or a Word document.');
   let text: string;
   try {
-    text = kind === 'pdf' ? await readPdf(bytes) : kind === 'docx' ? await readDocx(Buffer.from(bytes)) : await readDoc(Buffer.from(bytes));
+    text =
+      kind === 'pdf'
+        ? await readPdf(bytes)
+        : kind === 'docx'
+          ? await readDocx(Buffer.from(bytes))
+          : await readDoc(Buffer.from(bytes));
   } catch (error) {
     if (error instanceof AppError) throw error;
     const locked = error instanceof Error && /password/i.test(`${error.name} ${error.message}`);
-    throw new AppError('bad_file', locked ? 'That file is locked with a password. Please send an unlocked copy.' : 'I couldn’t open that file. It may be damaged.');
+    throw new AppError(
+      'bad_file',
+      locked
+        ? 'That file is locked with a password. Please send an unlocked copy.'
+        : 'I couldn’t open that file. It may be damaged.',
+    );
   }
-  const clean = text.replace(/\u0000/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_CHARS);
+  const clean = text
+    .replace(/\u0000/g, '')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, MAX_CHARS);
   if (clean.replace(/\s/g, '').length < 60) {
-    throw new AppError('bad_file', 'I can’t find any text in that file. It may be a scan. Please send a Word file or a PDF with selectable text.');
+    throw new AppError(
+      'bad_file',
+      'I can’t find any text in that file. It may be a scan. Please send a Word file or a PDF with selectable text.',
+    );
   }
   return clean;
 }
@@ -46,7 +64,9 @@ async function readPdf(bytes: Uint8Array): Promise<string> {
   let text = '';
   for (let n = 1; n <= Math.min(pdf.numPages, MAX_PAGES) && text.length < MAX_CHARS; n++) {
     const content = await (await pdf.getPage(n)).getTextContent();
-    text += content.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '')).join('') + '\n';
+    text +=
+      content.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '')).join('') +
+      '\n';
   }
   return text;
 }
@@ -78,7 +98,8 @@ function assertUnpacksSmall(zip: Buffer): void {
     at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
   }
 }
-const tooBig = () => new AppError('bad_file', 'That Word file is too large to open safely. Please send a PDF.');
+const tooBig = () =>
+  new AppError('bad_file', 'That Word file is too large to open safely. Please send a PDF.');
 function inflatedSize(data: Buffer, room: number): number {
   try {
     return zlib.inflateRawSync(data, { maxOutputLength: Math.max(1, room) }).length;

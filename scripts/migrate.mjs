@@ -14,9 +14,14 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
   await client.query('select pg_advisory_lock(724001)');
-  await client.query('create table if not exists migration (name text primary key, applied_at timestamptz default now())');
+  await client.query(
+    'create table if not exists migration (name text primary key, applied_at timestamptz default now())',
+  );
   const done = new Set((await client.query('select name from migration')).rows.map((r) => r.name));
-  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const name of fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
     if (done.has(name)) continue;
     await client.query('begin');
     await client.query(fs.readFileSync(path.join(dir, name), 'utf8'));

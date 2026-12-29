@@ -28,24 +28,45 @@ export async function withBudget<T>(call: Call, run: () => Promise<{ value: T; u
   } catch (error) {
     // Google may still have billed a call that timed out, so keep the full reservation as spent.
     const unanswered = error instanceof AppError && error.code === 'deadline';
-    await settle(id, unanswered ? worst : 0, { input: 0, cached: 0, output: 0, thinking: 0 }, price.id, Date.now() - started);
+    await settle(
+      id,
+      unanswered ? worst : 0,
+      { input: 0, cached: 0, output: 0, thinking: 0 },
+      price.id,
+      Date.now() - started,
+    );
     throw error;
   }
 }
 
-export async function reserve(call: Call, day: string, amount: number, cap = config.dailyBudget[call.pool]): Promise<string | null> {
-  await db().query('insert into budget_day (day, pool) values ($1, $2) on conflict do nothing', [day, call.pool]);
+export async function reserve(
+  call: Call,
+  day: string,
+  amount: number,
+  cap = config.dailyBudget[call.pool],
+): Promise<string | null> {
+  await db().query('insert into budget_day (day, pool) values ($1, $2) on conflict do nothing', [
+    day,
+    call.pool,
+  ]);
   const { rows } = await db().query(
     `with ok as (
        update budget_day set reserved = reserved + $3::bigint
        where day = $1 and pool = $2 and spent + reserved + $3::bigint <= $4::bigint returning 1)
      insert into model_call (day, pool, reserved, turn_id, conversation_id, stage, model)
      select $1, $2, $3, $5, $6, $7, $8 from ok returning id`,
-    [day, call.pool, amount, cap, call.turnId ?? null, call.conversationId ?? null, call.stage, call.model]);
+    [day, call.pool, amount, cap, call.turnId ?? null, call.conversationId ?? null, call.stage, call.model],
+  );
   return rows[0]?.id ?? null;
 }
 
-export async function settle(id: string, cost: number, usage: Usage, priceId: string, ms: number): Promise<void> {
+export async function settle(
+  id: string,
+  cost: number,
+  usage: Usage,
+  priceId: string,
+  ms: number,
+): Promise<void> {
   await db().query(
     `with c as (
        update model_call set status = 'settled', cost = $2::bigint, price_id = $3, input_tokens = $4, cached_tokens = $5,
@@ -53,7 +74,8 @@ export async function settle(id: string, cost: number, usage: Usage, priceId: st
        where id = $1 and status = 'reserved' returning day, pool, reserved)
      update budget_day b set reserved = b.reserved - c.reserved, spent = b.spent + $2::bigint
      from c where b.day = c.day and b.pool = c.pool`,
-    [id, cost, priceId, usage.input, usage.cached, usage.output, usage.thinking, ms]);
+    [id, cost, priceId, usage.input, usage.cached, usage.output, usage.thinking, ms],
+  );
 }
 
 /** A server that died mid-call leaves a reservation behind. Count it as spent after ten minutes. */
@@ -64,5 +86,6 @@ export async function expireReservations(): Promise<void> {
        where status = 'reserved' and created_at < now() - interval '10 minutes' returning day, pool, reserved),
      s as (select day, pool, sum(reserved)::bigint as amount from x group by 1, 2)
      update budget_day b set reserved = b.reserved - s.amount, spent = b.spent + s.amount
-     from s where b.day = s.day and b.pool = s.pool`);
+     from s where b.day = s.day and b.pool = s.pool`,
+  );
 }

@@ -1,0 +1,8 @@
+node_modules
+.next
+kb
+tests/fixtures
+evals/results
+package-lock.json
+README.md
+next-env.d.ts

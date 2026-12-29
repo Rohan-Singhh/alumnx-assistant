@@ -9,12 +9,29 @@ import { getConversation, getTurn, setRating } from '../../src/platform/read';
 import { newSession, sessionHash } from '../../src/platform/session';
 import { claimTurn, failTurn, finishTurn, renewLease } from '../../src/platform/turns';
 
-beforeEach(async () => { await clear(); });
+beforeEach(async () => {
+  await clear();
+});
 afterAll(() => db().end());
 
-const reply: Reply = { outcome: 'chat', blocks: [{ source: 'plain', text: 'Hi' }], jobs: [], showContact: false, kbVersion: 1 };
-const message = (visitorId: string, conversationId: string = randomUUID()) => ({ visitorId, conversationId, clientMessageId: randomUUID() as string, text: 'hello' });
-const claimed = async (m: ReturnType<typeof message>) => { const c = await claimTurn(m); if (c.state !== 'run') throw new Error(c.state); return c.lease; };
+const reply: Reply = {
+  outcome: 'chat',
+  blocks: [{ source: 'plain', text: 'Hi' }],
+  jobs: [],
+  showContact: false,
+  kbVersion: 1,
+};
+const message = (visitorId: string, conversationId: string = randomUUID()) => ({
+  visitorId,
+  conversationId,
+  clientMessageId: randomUUID() as string,
+  text: 'hello',
+});
+const claimed = async (m: ReturnType<typeof message>) => {
+  const c = await claimTurn(m);
+  if (c.state !== 'run') throw new Error(c.state);
+  return c.lease;
+};
 
 test('the same message sent 50 times at once runs once', async () => {
   const m = message(await newVisitor());
@@ -47,7 +64,13 @@ test('a server that lost its lease cannot save over the new one', async () => {
 test('a failing message is tried three times, however often it is sent', async () => {
   const m = message(await newVisitor());
   let runs = 0;
-  for (let i = 0; i < 10; i++) { const c = await claimTurn(m); if (c.state === 'run') { runs++; await failTurn(c.lease, 'model_down'); } else expect(c.state).toBe('gave_up'); }
+  for (let i = 0; i < 10; i++) {
+    const c = await claimTurn(m);
+    if (c.state === 'run') {
+      runs++;
+      await failTurn(c.lease, 'model_down');
+    } else expect(c.state).toBe('gave_up');
+  }
   expect(runs).toBe(3);
 });
 test('nobody can read, rate or write in another person’s chat', async () => {
@@ -68,7 +91,9 @@ test('400 calls at once never pass the daily cap', async () => {
   const usage = { input: 1, cached: 0, output: 1, thinking: 0 };
   await many(100, (i) => settle(ids.filter(Boolean)[i]!, 4, usage, 'p', 1));
   await settle(ids.find(Boolean)!, 4, usage, 'p', 1); // settling twice changes nothing
-  const { rows: [day] } = await db().query('select reserved, spent from budget_day');
+  const {
+    rows: [day],
+  } = await db().query('select reserved, spent from budget_day');
   expect(day).toEqual({ reserved: 0, spent: 400 });
 });
 test('rate limits hold under load, and count by weight', async () => {
@@ -87,20 +112,43 @@ test('a label waits for the next message, runs once at a time, and stops after t
   const second = await claimed(message(visitor, chat));
   const got = (await many(10, () => claimLabel())).filter(Boolean);
   expect(got.map((g) => g!.turn_id)).toEqual([first.turnId]);
-  for (let i = 0; i < 5; i++) { await db().query(`update label_job set lease_until = now() - interval '1 second' where status = 'running'`); await claimLabel(); }
-  expect((await db().query('select status, attempts from label_job where turn_id = $1', [first.turnId])).rows[0]).toEqual({ status: 'dead', attempts: 3 });
+  for (let i = 0; i < 5; i++) {
+    await db().query(
+      `update label_job set lease_until = now() - interval '1 second' where status = 'running'`,
+    );
+    await claimLabel();
+  }
+  expect(
+    (await db().query('select status, attempts from label_job where turn_id = $1', [first.turnId])).rows[0],
+  ).toEqual({ status: 'dead', attempts: 3 });
   await failTurn(second, 'internal');
 });
 test('deleting a visitor removes everything but unlinked cost rows', async () => {
   const visitor = await newVisitor();
   const m = message(visitor);
   const lease = await claimed(m);
-  await reserve({ pool: 'public', stage: 'agent', model: 'm', maxInput: 0, maxOutput: 0, turnId: lease.turnId, conversationId: m.conversationId }, '2027-01-01', 5, 100);
+  await reserve(
+    {
+      pool: 'public',
+      stage: 'agent',
+      model: 'm',
+      maxInput: 0,
+      maxOutput: 0,
+      turnId: lease.turnId,
+      conversationId: m.conversationId,
+    },
+    '2027-01-01',
+    5,
+    100,
+  );
   await finishTurn(lease, reply, 'Hi');
   await setRating(lease.turnId, visitor, 'happy');
   await db().query('delete from visitor where id = $1', [visitor]);
-  for (const table of ['conversation', 'turn', 'rating', 'label_job']) expect((await db().query(`select 1 from ${table}`)).rowCount, table).toBe(0);
-  expect((await db().query('select turn_id, conversation_id from model_call')).rows).toEqual([{ turn_id: null, conversation_id: null }]);
+  for (const table of ['conversation', 'turn', 'rating', 'label_job'])
+    expect((await db().query(`select 1 from ${table}`)).rowCount, table).toBe(0);
+  expect((await db().query('select turn_id, conversation_id from model_call')).rows).toEqual([
+    { turn_id: null, conversation_id: null },
+  ]);
 });
 test('a changed cookie is refused', () => {
   const session = newSession();
