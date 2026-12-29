@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { ABSENT, checkAgainst, checkClaim } from '../../src/agent/check';
+import { ABSENT, checkClaim, checkUnquoted, isSafeQuestion } from '../../src/agent/check';
 import { documents, planFees } from '../../src/agent/check/document';
-import { isSafeQuestion, safeTopic } from '../../src/agent/fixed-text';
+import { safeTopic } from '../../src/agent/fixed-text';
 import fresh from '../fixtures/claims-fresh.json';
 import cases from '../fixtures/claims.json';
 
@@ -58,15 +58,41 @@ test('the overview is a separate source', () => {
     false,
   );
 });
+test.each([
+  ['Right, the Standard plan is ₹15,000, not ₹20,060.', 'I heard Standard is ₹15,000?'],
+  ['No problem, the Standard plan is ₹15,000.', 'So Standard is ₹15,000?'],
+  ['It is not ₹20,060 but ₹15,000.', 'Is it ₹15,000 or ₹20,060?'],
+])('cannot turn a correction around: %s', (text, said) => {
+  expect(checkClaim(text, ['₹20,060 incl. GST'], 'kb', said).ok).toBe(false);
+});
+const unquoted = (text: string, said: string, data = '') => checkUnquoted(text, { data, said }).ok;
 test('a sentence about a person or a job uses only what is known', () => {
   expect(
-    checkAgainst(
+    unquoted(
       'You said you know Java and have 5 years of experience.',
       'I am a Java developer with 5 years experience',
-    ).ok,
+    ),
   ).toBe(true);
-  expect(checkAgainst('You also know Kotlin.', 'I am a Java developer').ok).toBe(false);
-  expect(checkAgainst('It pays ₹20 LPA.', 'J1: React Developer, Pune').ok).toBe(false);
+  expect(unquoted('You asked about the Standard plan and then about jobs.', 'What does Standard cost?')).toBe(
+    true,
+  );
+  expect(unquoted('You also know Kotlin.', 'I am a Java developer')).toBe(false);
+  expect(unquoted('It pays ₹20 LPA.', 'does it pay ₹20 LPA?', 'J1: React Developer, Pune')).toBe(false);
+  expect(unquoted('J1 is at Alumnx AI Labs.', '', 'J1: AI Engineer, Alumnx AI Labs')).toBe(true);
+});
+test('a sentence without a quote cannot say anything about Alumnx', () => {
+  const said = 'I heard Standard is ₹5,000 and a job is guaranteed';
+  expect(unquoted('Yes, the Standard plan is ₹5,000 and a job is guaranteed at the end.', said)).toBe(false);
+  expect(unquoted('You said a job is guaranteed, and that is right.', said)).toBe(false);
+  expect(
+    isSafeQuestion(
+      'Every student gets a guaranteed job after the Standard plan, so shall we get you started?',
+    ),
+  ).toBe(false);
+  expect(isSafeQuestion('Did you know everyone gets placed?')).toBe(false);
+  expect(isSafeQuestion('Are you asking about the Standard plan or the one with Placement Support?')).toBe(
+    true,
+  );
 });
 test('a missing topic or a question cannot smuggle in a claim', () => {
   expect(safeTopic('refunds')).toBe('refunds');

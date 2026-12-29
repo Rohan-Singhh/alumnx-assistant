@@ -2,21 +2,14 @@
 // The jobs wait in Postgres, so a crash or a restart loses none of them.
 import { z } from 'zod';
 import { generate, parseJson } from '../agent/provider';
-import type { Pool } from '../costs/budget';
+import { TOPICS } from '../contracts';
+import { expireReservations, type Pool } from '../costs/budget';
 import { db, transaction } from '../platform/db';
+import { codeOf } from '../platform/errors';
 import { errorTag, log } from '../platform/log';
 
 const Label = z.object({
-  topic: z.enum([
-    'fees_plans',
-    'schedule_curriculum',
-    'eligibility',
-    'career_advice',
-    'jobs_resume',
-    'talent_hunt',
-    'company_founder',
-    'other',
-  ]),
+  topic: z.enum(TOPICS),
   sentiment: z.enum(['happy', 'neutral', 'not_happy']),
   reason: z.string().describe('At most 12 words'),
 });
@@ -32,6 +25,7 @@ const LEASE = `interval '60 seconds'`;
 
 /** Labels up to `limit` turns that are due. Returns how many it finished. */
 export async function processLabels(limit: number): Promise<number> {
+  await expireReservations().catch(() => {});
   let finished = 0;
   for (let n = 0; n < limit; n++) {
     const job = await claimLabel().catch((error) => {
@@ -43,13 +37,7 @@ export async function processLabels(limit: number): Promise<number> {
       if (await labelTurn(job)) finished++;
     } catch (error) {
       log('label_failed', { turn: job.turn_id, attempt: job.attempts, error: errorTag(error) });
-      await db()
-        .query(
-          `update label_job set status = case when attempts >= 3 then 'dead' else 'queued' end, run_after = now() + interval '5 minutes', lease_until = null
-         where turn_id = $1 and lease_token = $2`,
-          [job.turn_id, job.lease_token],
-        )
-        .catch(() => {});
+      await postpone(job, codeOf(error));
       break; // The model is likely unavailable. The rest can wait for the next run.
     }
   }
@@ -70,6 +58,19 @@ export async function claimLabel(): Promise<Job | null> {
      returning turn_id, lease_token, attempts`,
   );
   return rows[0] ?? null;
+}
+
+/** Tries again later. Three failures end it, but an outage or an empty budget is not the label's fault. */
+async function postpone(job: Job, code: string) {
+  const isTemporary = code === 'budget' || code === 'model_down' || code === 'deadline';
+  await db()
+    .query(
+      `update label_job set lease_until = null, run_after = now() + interval '10 minutes', attempts = attempts - $3::int,
+         status = case when attempts - $3::int >= 3 then 'dead' else 'queued' end
+       where turn_id = $1 and lease_token = $2`,
+      [job.turn_id, job.lease_token, isTemporary ? 1 : 0],
+    )
+    .catch(() => {});
 }
 
 async function labelTurn(job: Job): Promise<boolean> {

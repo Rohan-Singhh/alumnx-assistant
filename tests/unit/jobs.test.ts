@@ -5,7 +5,7 @@ import { readJobs } from '../../src/jobs/adapter';
 import { extractText } from '../../src/jobs/extract';
 import { parseLevel, parsePlace } from '../../src/jobs/fields';
 import { rank, whyNot } from '../../src/jobs/rank';
-import { yearsWorked } from '../../src/jobs/read';
+import { yearsWorked } from '../../src/jobs/resume';
 import { redact } from '../../src/jobs/redact';
 import type { Compared } from '../../src/jobs/types';
 
@@ -104,8 +104,38 @@ test('never shows a job the person cannot take', () => {
   expect(whyNot(J({ location: 'Seattle, United States' }), 3, none)).toBe('outside_india');
   expect(whyNot(J({ experience: '8+ years' }), 3, none)).toBe('too_senior');
   expect(whyNot(J({}), 3, { cities: ['Hyderabad'] })).toBe('wrong_city');
-  expect(whyNot(J({}), 3, { cities: [], mode: 'remote' })).toBe('not_remote');
+  expect(whyNot(J({}), 3, { cities: [], mode: 'remote' })).toBe('wrong_mode');
   expect(whyNot(J({ location: 'Remote' }), 3, { cities: ['Hyderabad'] })).toBeNull();
+});
+test.each<
+  [string, Partial<Compared>, { cities: string[]; mode?: 'remote' | 'hybrid' | 'office' }, string | null]
+>([
+  ['hybrid means hybrid', { location: 'Remote, India' }, { cities: [], mode: 'hybrid' }, 'wrong_mode'],
+  ['office means office', { location: 'Pune' }, { cities: [], mode: 'office' }, null],
+  [
+    '"hybrid search" is not a way of working',
+    { location: 'Remote, India', description: 'We build hybrid search.' },
+    { cities: [], mode: 'remote' },
+    null,
+  ],
+  [
+    '"remote teams" does not make an office job remote',
+    { location: 'Pune', description: 'Work with remote teams.' },
+    { cities: [], mode: 'remote' },
+    'wrong_mode',
+  ],
+  ['another Indian city', { location: 'Lucknow' }, { cities: ['Pune'] }, 'wrong_city'],
+  ['a town we do not know', { location: 'Hosur, India' }, { cities: ['Pune'] }, 'wrong_city'],
+  ['a town we do not know, when asked for', { location: 'Hosur, India' }, { cities: ['Hosur'] }, null],
+  ['only "India" is stated', { location: 'India' }, { cities: ['Pune'] }, null],
+  ['Paris', { location: 'Paris' }, { cities: [] }, 'outside_india'],
+  ['Brazil', { location: 'São Paulo, Brazil' }, { cities: [] }, 'outside_india'],
+])('place: %s', (_, job, wants, expected) => {
+  expect(whyNot(J(job), 3, wants)).toBe(expected);
+});
+test('a company’s age is not a requirement', () => {
+  expect(parseLevel(J({ description: 'Acme has 20 years of experience in logistics.' }))).toBeNull();
+  expect(parseLevel(J({ description: 'You need 3+ years of experience.' }))).toEqual({ min: 3, max: null });
 });
 const need = (skill: string, match: 'yes' | 'no' | 'close') => ({ skill, must: true, match });
 test('ranks by fit, shows five at most, and never pads', () => {

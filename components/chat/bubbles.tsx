@@ -13,7 +13,16 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { Block, Cite, JobCard, Mood, Reply, Stage, Turn } from '@/src/contracts';
+import {
+  SCORE_WEIGHTS,
+  type Block,
+  type Cite,
+  type JobCard,
+  type Mood,
+  type Reply,
+  type Stage,
+  type Turn,
+} from '@/src/contracts';
 import { clock, dayLabel, dollars, errorText, type SendError } from '../api';
 import { MOODS } from '../labels';
 import styles from './chat.module.css';
@@ -137,7 +146,7 @@ export function ReplyBubble({
         )}
         {reply.jobsSavedAt && (
           <p className={styles.note}>
-            <Clock size={14} aria-hidden /> The portal is offline, so these are from{' '}
+            <Clock size={14} aria-hidden /> The portal didn’t answer, so these are from{' '}
             {dayLabel(reply.jobsSavedAt).toLowerCase()}, {clock(reply.jobsSavedAt)}.
           </p>
         )}
@@ -218,10 +227,10 @@ const short = (t: string) => {
 };
 
 const PARTS = [
-  ['skills', 'Skills', 50],
-  ['level', 'Level', 25],
-  ['role', 'Role', 15],
-  ['city', 'City', 10],
+  ['skills', 'Skills'],
+  ['level', 'Level'],
+  ['role', 'Role'],
+  ['city', 'City'],
 ] as const;
 function Job({ job, close, animate }: { job: JobCard; close?: boolean; animate: boolean }) {
   return (
@@ -242,20 +251,22 @@ function Job({ job, close, animate }: { job: JobCard; close?: boolean; animate: 
         <div
           className={styles.fit}
           role="img"
-          aria-label={PARTS.map(([k, n, max]) => `${n} ${job.score![k]} of ${max}`).join(', ')}
+          aria-label={PARTS.map(([key, name]) => `${name} ${job.score![key]} of ${SCORE_WEIGHTS[key]}`).join(
+            ', ',
+          )}
         >
-          {PARTS.map(([key, name, max], i) => (
-            <div key={key} style={{ flexGrow: max }}>
+          {PARTS.map(([key, name], i) => (
+            <div key={key} style={{ flexGrow: SCORE_WEIGHTS[key] }}>
               <span>
                 <motion.i
                   initial={animate ? { scaleX: 0 } : false}
-                  animate={{ scaleX: job.score![key] / max }}
+                  animate={{ scaleX: job.score![key] / SCORE_WEIGHTS[key] }}
                   transition={{ duration: 0.5, delay: 0.15 + i * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
                 />
               </span>
               <b>{name}</b>
               <em>
-                {job.score![key]}/{max}
+                {job.score![key]}/{SCORE_WEIGHTS[key]}
               </em>
             </div>
           ))}

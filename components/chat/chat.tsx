@@ -3,7 +3,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { ArrowDown, ArrowLeft } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { Turn } from '@/src/contracts';
-import { dayLabel, kindOf } from '../api';
+import { dayLabel } from '../api';
 import { Logo } from '../logo';
 import { ErrorBubble, MyBubble, ReplyBubble, stageText, Typing } from './bubbles';
 import { ChatList } from './chat-list';
@@ -124,7 +124,7 @@ export function Chat() {
                 {!turns.length && <Day at={pending.at} />}
                 <MyBubble
                   text={pending.text}
-                  file={kindOf(pending)}
+                  file={pending.kind}
                   fileName={pending.file?.name}
                   at={pending.at}
                   sent={!pending.error}
@@ -152,7 +152,11 @@ export function Chat() {
               </motion.button>
             )}
           </AnimatePresence>
-          {dragging && <div className={styles.drop}>Drop your resume to find jobs that fit</div>}
+          {dragging && (
+            <div className={styles.drop}>
+              {busy ? 'One moment, I’m still answering' : 'Drop your resume to find jobs that fit'}
+            </div>
+          )}
           <input
             ref={picker}
             type="file"
@@ -187,7 +191,11 @@ const Day = ({ at }: { at: string }) => (
 /** A resume that failed cannot be sent again from here, because the file was never stored. */
 const savedError = (turn: Turn) =>
   turn.user.file
-    ? { ...turn.error!, retryable: false, message: 'That didn’t finish. Please send your resume again.' }
+    ? {
+        ...turn.error!,
+        retryable: false,
+        message: turn.error!.message ?? 'That didn’t finish. Please send your resume again.',
+      }
     : turn.error!;
 
 /** Follows the conversation down, but shows a long new reply from its start. */

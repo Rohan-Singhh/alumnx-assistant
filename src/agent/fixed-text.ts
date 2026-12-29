@@ -1,6 +1,4 @@
 // Words the model never writes. A refusal or a greeting has nothing to quote, so nothing could check it.
-import { ABSENT } from './check';
-import { facts } from './check/text';
 
 type PlainKind = 'greeting' | 'thanks' | 'what_i_can_do' | 'off_topic';
 export type Lang = 'en' | 'hi' | 'hinglish';
@@ -74,11 +72,3 @@ export function safeTopic(topic: string): string {
     ? cleaned
     : 'that';
 }
-
-/** A question back to the person. It may not carry facts. */
-export const isSafeQuestion = (text: string) =>
-  text.trim().endsWith('?') &&
-  text.length <= 220 &&
-  (text.match(/[.!]\s/g) ?? []).length <= 1 &&
-  !facts(text).length &&
-  !ABSENT.test(text);

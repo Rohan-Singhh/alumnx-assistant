@@ -1,5 +1,7 @@
 import {
   ApiError,
+  FunctionCallingConfigMode,
+  ThinkingLevel,
   GoogleGenAI,
   type Content,
   type FunctionDeclaration,
@@ -66,12 +68,12 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
           systemInstruction: r.system,
           maxOutputTokens: r.maxOutput,
           abortSignal: signal,
-          thinkingConfig: { thinkingLevel: 'LOW' as never },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           ...(r.tools && {
             tools: [{ functionDeclarations: r.tools.declarations }],
             toolConfig: {
               functionCallingConfig: {
-                mode: 'ANY' as never,
+                mode: FunctionCallingConfigMode.ANY,
                 ...(r.tools.only && { allowedFunctionNames: r.tools.only }),
               },
             },

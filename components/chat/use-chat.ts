@@ -1,13 +1,20 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ConversationSummary, Mood, Stage, Turn } from '@/src/contracts';
-import { getJson, newId, sendMessage, type Outgoing, type SendError } from '../api';
+import type { ConversationSummary, FileKind, Mood, Stage, Turn } from '@/src/contracts';
+import { getJson, kindOf, newId, sendMessage, type Outgoing, type SendError } from '../api';
 
 /** A message on its way. It shows at once, and stays if it fails, so it can be sent again. */
-export type Pending = Outgoing & { at: string; stage: Stage; slow: boolean; error?: SendError };
+type Pending = Outgoing & {
+  at: string;
+  kind?: FileKind;
+  stage: Stage;
+  slow: boolean;
+  error?: SendError;
+};
 type Content = Pick<Outgoing, 'text' | 'file' | 'sample'>;
 
 const SLOW_AFTER_MS = 3500; // before this, "typing…" is enough
+const CHECK_EVERY_MS = 1500;
 
 /** The open conversation, the list of past ones, and everything a person can do with them. */
 export function useChat() {
@@ -36,7 +43,13 @@ export function useChat() {
     async (message: Outgoing) => {
       const update = (change: Partial<Pending>) =>
         setPending((p) => (p?.clientMessageId === message.clientMessageId ? { ...p, ...change } : p));
-      setPending({ ...message, at: new Date().toISOString(), stage: 'thinking', slow: false });
+      setPending({
+        ...message,
+        kind: kindOf(message),
+        at: new Date().toISOString(),
+        stage: 'thinking',
+        slow: false,
+      });
       const slow = setTimeout(() => update({ slow: true }), SLOW_AFTER_MS);
       const result = await sendMessage(message, (stage) => update({ stage }));
       clearTimeout(slow);
@@ -52,6 +65,30 @@ export function useChat() {
     [refreshList],
   );
 
+  /** For a reply that was still being written when the page was reloaded or the chat was opened again. */
+  const waitFor = useCallback(async (turn: Turn, conversationId: string) => {
+    const { id, clientMessageId, user, createdAt } = turn;
+    setPending({
+      conversationId,
+      clientMessageId,
+      text: user.text,
+      kind: user.file,
+      at: createdAt,
+      stage: 'thinking',
+      slow: true,
+    });
+    let latest = turn;
+    while (latest.status === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS));
+      if (openId.current !== conversationId) return;
+      latest = await getJson<Turn>(`/api/turns/${id}`).catch(() => latest);
+    }
+    if (openId.current !== conversationId) return;
+    setPending(undefined);
+    setTurns((list) => [...list, latest]);
+    setNewReplyId(id);
+  }, []);
+
   const open = useCallback(
     async (id: string) => {
       show(id);
@@ -62,16 +99,9 @@ export function useChat() {
       const saved = chat?.turns ?? [];
       const unfinished = saved.find((t) => t.status === 'running');
       setTurns(saved.filter((t) => t !== unfinished));
-      // Sending the same message ID again joins the answer already being written.
-      if (unfinished) {
-        void deliver({
-          conversationId: id,
-          clientMessageId: unfinished.clientMessageId,
-          text: unfinished.user.text,
-        });
-      }
+      if (unfinished) void waitFor(unfinished, id);
     },
-    [show, deliver],
+    [show, waitFor],
   );
 
   const startNew = useCallback(() => {
@@ -91,6 +121,7 @@ export function useChat() {
   function send(content: Content) {
     const text = content.text.trim();
     if (busy || loading || (!text && !content.file && !content.sample)) return false;
+    if (pending) setTurns((list) => [...list, asFailedTurn(pending)]); // a failed message stays in view
     void deliver({ conversationId: chatId, clientMessageId: newId(), ...content, text });
     return true;
   }
@@ -137,3 +168,13 @@ export function useChat() {
     retryPending: () => pending && void deliver(pending),
   };
 }
+
+const asFailedTurn = (p: Pending): Turn => ({
+  id: p.clientMessageId,
+  clientMessageId: p.clientMessageId,
+  status: 'failed',
+  createdAt: p.at,
+  user: { text: p.text, file: p.kind },
+  costNano: 0,
+  error: p.error,
+});

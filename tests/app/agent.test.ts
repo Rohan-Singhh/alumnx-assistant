@@ -6,7 +6,7 @@ import * as portal from '../fakes/portal';
 import type { Reply } from '../../src/contracts';
 import { SAMPLE_RESUME } from '../../src/jobs/sample';
 import { runTurn } from '../../src/platform/run-turn';
-import { getTurn } from '../../src/platform/read';
+import { getTurn } from '../../src/platform/queries';
 import { claimTurn } from '../../src/platform/turns';
 import { processLabels } from '../../src/labels/process';
 import { loadDashboard } from '../../src/dashboard/load';
@@ -206,7 +206,7 @@ test('labels use the next message, and the dashboard hides other people’s text
     questions: 3,
     ai: { happy: 1 },
     human: { happy: 0 },
-    notAnswered: [{ topic: 'paying in instalments', count: 1 }],
+    notAnswered: [{ topic: 'Paying in instalments', count: 1 }],
   });
   expect(mine.conversations[0].title).toBe('What does Standard cost?');
   const theirs = await loadDashboard('week', await newVisitor());

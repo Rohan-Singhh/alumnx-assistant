@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { generate, parseJson } from '../agent/provider';
 import type { Spender } from '../costs/budget';
 import type { Resume } from '../contracts';
-import { normal } from './read';
+import { normal } from './fields';
 import type { Compared, Job } from './types';
 
 const Result = z.object({

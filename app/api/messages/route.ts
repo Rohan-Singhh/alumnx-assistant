@@ -5,11 +5,11 @@ import { redact } from '@/src/jobs/redact';
 import { SAMPLE_RESUME } from '@/src/jobs/sample';
 import { processLabels } from '@/src/labels/process';
 import { config, limits } from '@/src/platform/config';
-import { AppError, codeOf, isRetryable } from '@/src/platform/errors';
+import { AppError, codeOf, explanationOf, isRetryable } from '@/src/platform/errors';
 import { fail, isUuid, sameOrigin } from '@/src/platform/http';
 import { allow } from '@/src/platform/limits';
 import { errorTag, log } from '@/src/platform/log';
-import { getTurn } from '@/src/platform/read';
+import { getTurn } from '@/src/platform/queries';
 import { runTurn } from '@/src/platform/run-turn';
 import { ensureVisitor, hashIp } from '@/src/platform/session';
 import { claimTurn, peekTurn } from '@/src/platform/turns';
@@ -36,15 +36,10 @@ export async function POST(request: Request): Promise<Response> {
     const seen = await peekTurn({ ...message, visitorId });
     if (seen?.status === 'done' || (seen?.status === 'running' && !seen.stale))
       return joinTurn(seen.id, visitorId);
+    if (!message.text && !message.kind) return fail('internal', 400);
     if (!isTest) await enforceLimits(request, visitorId, !!message.kind);
 
-    // Read the file before claiming the turn. A bad file never reaches a model.
-    const resumeText =
-      message.kind === 'sample'
-        ? SAMPLE_RESUME
-        : message.file
-          ? redact(await extractText(message.file))
-          : undefined;
+    const resumeText = await resumeTextOf(message); // before claiming, so a bad file costs nothing
     const claim = await claimTurn({ ...message, visitorId, file: message.kind, test: isTest });
     if (claim.state === 'done' || claim.state === 'running') return joinTurn(claim.turnId, visitorId);
     if (claim.state === 'busy')
@@ -64,19 +59,24 @@ export async function POST(request: Request): Promise<Response> {
         pool: isTest ? 'eval' : 'public',
         onStage,
       });
-      if (!result.ok) return send({ type: 'error', code: result.code, retryable: isRetryable(result.code) });
+      if (!result.ok) {
+        const { code, message } = result;
+        return send({ type: 'error', code, message, retryable: isRetryable(code) });
+      }
       send({ type: 'turn', turn: (await getTurn(claim.lease.turnId, visitorId))! });
     });
   } catch (error) {
     if (error instanceof AppError)
-      return fail(
-        error.code,
-        error.code === 'rate_limited' ? 429 : 400,
-        error.message === error.code ? undefined : error.message,
-      );
+      return fail(error.code, error.code === 'rate_limited' ? 429 : 400, explanationOf(error));
     log('message_error', { error: errorTag(error) });
     return fail('internal', 500);
   }
+}
+
+/** The resume's text, without the phone numbers and emails we can find. */
+async function resumeTextOf(message: Incoming): Promise<string | undefined> {
+  if (message.kind === 'sample') return SAMPLE_RESUME;
+  return message.file && redact(await extractText(message.file));
 }
 
 async function read(request: Request): Promise<Incoming> {
@@ -97,7 +97,6 @@ async function read(request: Request): Promise<Incoming> {
     if (!kind) throw new AppError('bad_file', 'That file isn’t a PDF or a Word document.');
     return { conversationId, clientMessageId, text, file, kind };
   }
-  if (!text) throw new AppError('internal');
   return { conversationId, clientMessageId, text };
 }
 

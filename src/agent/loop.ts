@@ -16,20 +16,21 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
   const contents: Content[] = [...turn.context.history, latestMessage(turn.text, turn.context)];
   const tools: ToolState = {};
   let review: Review | undefined;
-  let retried = false; // one second chance per message, whatever went wrong
+  let nudged = false; // asked once more after an answer with no function call
+  let corrected = false; // asked once more after failing the source check
 
-  // The extra step is only ever used by a retry.
+  // The extra step is only ever used by a correction.
   for (let step = 1; step <= MAX_STEPS + 1; step++) {
-    turn.onStage(retried ? 'checking' : 'thinking');
+    turn.onStage(corrected ? 'checking' : 'thinking');
     const answer = await generate(
       {
-        stage: retried ? 'agent_retry' : 'agent',
+        stage: corrected ? 'agent_retry' : 'agent',
         system: SYSTEM,
         contents,
         maxOutput: 3000,
         timeoutMs: 25_000,
         signal: turn.signal,
-        tools: { declarations: DECLARATIONS, only: retried || step >= MAX_STEPS ? ['reply'] : undefined },
+        tools: { declarations: DECLARATIONS, only: corrected || step >= MAX_STEPS ? ['reply'] : undefined },
       },
       turn.spender,
     );
@@ -37,8 +38,8 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
     if (!answer.calls.length) {
       // A safety stop, a length stop, or plain text instead of a function call.
       log('agent_no_call', { turn: turn.turnId, finish: answer.finish });
-      if (retried) break;
-      retried = true;
+      if (nudged) break;
+      nudged = true;
       contents.push({
         role: 'user',
         parts: [{ text: 'Answer by calling the function "reply". Keep it short.' }],
@@ -58,9 +59,9 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
       turn.onStage('checking');
       const latest = reviewDraft(reply.args, turn, tools.jobs);
       if (!review || latest.good.length >= review.good.length) review = latest;
-      if (!latest.problems.length || retried) break;
+      if (!latest.problems.length || corrected) break;
       log('reply_rejected', { turn: turn.turnId, blocks: latest.problems.length });
-      retried = true;
+      corrected = true;
       responses.push(respondTo(reply, { rejected: latest.problems, fix: FIX }));
     }
     contents.push({ role: 'user', parts: responses });

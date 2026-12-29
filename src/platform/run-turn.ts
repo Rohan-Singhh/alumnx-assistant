@@ -6,7 +6,7 @@ import type { ErrorCode, Reply, Stage } from '../contracts';
 import type { Pool } from '../costs/budget';
 import { matchNewResume } from '../jobs/match';
 import { limits } from './config';
-import { AppError, codeOf } from './errors';
+import { AppError, codeOf, explanationOf } from './errors';
 import { errorTag, log } from './log';
 import { failTurn, finishTurn, renewLease, type Lease } from './turns';
 
@@ -20,7 +20,10 @@ type Input = {
   onStage: (stage: Stage) => void;
 };
 
-export async function runTurn(input: Input): Promise<{ ok: true } | { ok: false; code: ErrorCode }> {
+/** `message` is there when we can say more than the code does, such as what is wrong with a file. */
+type TurnResult = { ok: true } | { ok: false; code: ErrorCode; message?: string };
+
+export async function runTurn(input: Input): Promise<TurnResult> {
   const { lease } = input;
   const started = Date.now();
   const lost = new AbortController();
@@ -46,7 +49,7 @@ export async function runTurn(input: Input): Promise<{ ok: true } | { ok: false;
     const code = codeOf(error);
     log('turn_failed', { turn: lease.turnId, code, error: errorTag(error), ms: Date.now() - started });
     await failTurn(lease, code).catch(() => {});
-    return { ok: false, code };
+    return { ok: false, code, message: explanationOf(error) };
   } finally {
     clearInterval(heartbeat);
   }

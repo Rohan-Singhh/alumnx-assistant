@@ -1,5 +1,5 @@
 // Filter and rank. No model here: the same jobs and the same resume always give the same order.
-import type { Resume, Score } from '../contracts';
+import { SCORE_WEIGHTS, type Resume, type Score } from '../contracts';
 import { parseLevel, parsePlace } from './fields';
 import type { Compared, Job, Wants } from './types';
 
@@ -7,7 +7,7 @@ import type { Compared, Job, Wants } from './types';
 export const REASONS = {
   no_link: 'without a link',
   outside_india: 'outside India',
-  not_remote: 'not remote',
+  wrong_mode: 'with a different way of working',
   wrong_city: 'in another city',
   too_senior: 'needing more experience',
   too_junior: 'for interns',
@@ -17,25 +17,25 @@ export type Reason = keyof typeof REASONS;
 
 /** Why a job should never be shown to this person, or null if it may be. */
 export function whyNot(job: Job, years: number, wants: Wants): Reason | null {
-  const level = parseLevel(job);
-  const place = parsePlace(job);
   if (!job.url) return 'no_link';
-  if (place.abroad) return 'outside_india';
-  if (wants.mode === 'remote' && place.mode !== 'remote') return 'not_remote';
-  if (
-    wants.cities.length &&
-    place.mode !== 'remote' &&
-    place.cities.length &&
-    !place.cities.some((c) => wants.cities.includes(c))
-  )
-    return 'wrong_city';
+  const level = parseLevel(job);
   if (level && level.min - years > (level.min >= 5 ? 1.5 : 1)) return 'too_senior';
   if (level?.intern && years >= 2) return 'too_junior';
-  return null;
+  return placeProblem(job, wants);
+}
+
+export function placeProblem(job: Job, wants: Wants): Reason | null {
+  const place = parsePlace(job);
+  if (place.abroad) return 'outside_india';
+  if (wants.mode && wants.mode !== 'any' && place.mode !== wants.mode) return 'wrong_mode';
+  if (!wants.cities.length || place.mode === 'remote' || !place.names) return null;
+  const isThere = wants.cities.some(
+    (city) => place.cities.includes(city) || place.names.includes(city.toLowerCase()),
+  );
+  return isThere ? null : 'wrong_city';
 }
 
 const POINTS = { yes: 1, close: 0.5, no: 0 };
-const WEIGHTS: Score = { skills: 50, level: 25, role: 15, city: 10 };
 const SHOW_FROM = 60;
 
 export type Ranked = { job: Compared; score: Score & { total: number }; full: boolean };
@@ -64,9 +64,9 @@ function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wan
     parts.city = place.mode === 'remote' || place.cities.some((c) => cities.includes(c)) ? 1 : 0.5;
   }
   const known = Object.keys(parts) as (keyof Score)[];
-  const possible = known.reduce((sum, k) => sum + WEIGHTS[k], 0);
-  const points = known.reduce((sum, k) => sum + WEIGHTS[k] * parts[k]!, 0);
-  const show = (k: keyof Score) => Math.round(WEIGHTS[k] * (parts[k] ?? 0));
+  const possible = known.reduce((sum, k) => sum + SCORE_WEIGHTS[k], 0);
+  const points = known.reduce((sum, k) => sum + SCORE_WEIGHTS[k] * parts[k]!, 0);
+  const show = (k: keyof Score) => Math.round(SCORE_WEIGHTS[k] * (parts[k] ?? 0));
   return {
     job,
     full,

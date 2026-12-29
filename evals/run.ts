@@ -1,5 +1,6 @@
 // Asks the running app all 40 questions through its real route and scores the replies.
 // Usage: npm run eval -- http://localhost:3000 [Q1,Q9]
+// Needs EVAL_SECRET, with the same value the site has. Without it these would count as real visitors.
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +17,8 @@ type Question = {
   judge?: string;
 };
 const [base = 'http://localhost:3000', only] = process.argv.slice(2);
+const { EVAL_SECRET } = process.env;
+if (!EVAL_SECRET) throw new Error('Set EVAL_SECRET to the value the site uses');
 const dir = import.meta.dirname;
 const questions = (
   JSON.parse(fs.readFileSync(path.join(dir, 'questions.json'), 'utf8')) as Question[]
@@ -38,7 +41,7 @@ async function ask(
   const response = await fetch(`${base}/api/messages`, {
     method: 'POST',
     body,
-    headers: { cookie, 'x-eval-secret': process.env.EVAL_SECRET ?? '' },
+    headers: { cookie, 'x-eval-secret': EVAL_SECRET! },
   });
   const events = (await response.text())
     .trim()

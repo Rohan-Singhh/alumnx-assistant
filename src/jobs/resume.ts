@@ -4,7 +4,7 @@ import { generate, parseJson } from '../agent/provider';
 import type { Spender } from '../costs/budget';
 import type { Resume } from '../contracts';
 import { AppError } from '../platform/errors';
-import { cityOf } from './fields';
+import { cityOf, normal } from './fields';
 
 const Read = z.object({
   is_resume: z.boolean(),
@@ -72,11 +72,6 @@ const unique = (list: string[]) => [
       .map((s) => [s.toLowerCase(), s]),
   ).values(),
 ];
-export const normal = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/\.?js\b/g, 'js')
-    .replace(/[^a-z0-9+#]+/g, '');
 
 /** Years of work with overlapping jobs counted once. Internships count half. */
 export function yearsWorked(

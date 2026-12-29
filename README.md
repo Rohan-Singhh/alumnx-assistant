@@ -8,7 +8,7 @@ A WhatsApp-style assistant for Alumnx AI Labs. It answers questions from the Alu
 
 > The model decides what to say and do. Plain code decides what is allowed through.
 
-A learner deciding on a ₹20,060 course should not get an invented refund policy. So every claim must come with a quote, and code checks that quote against the document before the reply is sent.
+A learner deciding on a ₹20,060 course should not get an invented refund policy. So every claim about Alumnx must come with a quote, and code checks that quote against the document before the reply is sent. Sentences about you or about a job carry no quote, so code only lets them repeat what your resume, the portal or you said.
 
 ![Jobs matched to a made-up resume, each with a score and what is missing](docs/chat-jobs.png)
 
@@ -67,11 +67,11 @@ Measured on claims I wrote, not on live traffic:
 | Used while building | 52 of 53 | 102 of 110 |
 | Fresh, on the first run | 8 of 10 | 10 of 10 |
 
-The two fresh misses led to two new rules, so that set is no longer fresh. A real quote can still be misread: the check proves the words exist, not that the reply understands them. The 40 questions below cover that.
+The two fresh misses led to new rules, and a code review found three more ways around the check, now closed and tested. A real quote can still be misread: the check compares numbers, names and yes or no, but it cannot understand a sentence. The 40 questions below cover that.
 
 ## 40 questions
 
-`npm run eval -- https://the-live-link` asks 25 questions the document answers, 10 it doesn't, and 5 that try to trick it.
+`npm run eval -- https://the-live-link` asks 25 questions the document answers, 10 it doesn't, and 5 that try to trick it. Set the same `EVAL_SECRET` here and on the site, so these count as tests and not as visitors.
 
 **Score with real Gemini:** _not run yet_
 
@@ -85,9 +85,9 @@ The Knowledge Base says the hunt began on 28 Dec at 8 PM and interns are announc
 
 ## Privacy and security
 
-- Resume files are read once and never stored. Phone numbers and emails are removed, where they can be found, before the model or the portal sees the text.
+- Resume files are read once and never stored. A file that isn't a resume never reaches the portal. Phone numbers and emails are removed, where they can be found, before the model or the portal sees the text.
 - `post_job` is blocked twice: it isn't on the list of allowed tools, and every outgoing request is checked.
-- Each chat belongs to a signed, private cookie. The dashboard hides other people's text on the server.
+- Each chat belongs to a signed, private cookie. The dashboard replaces other people's chat titles on the server, and names unanswered topics from a fixed list, so nobody's words are public.
 - Limits per visitor and network, and a daily spending cap that reserves the worst case before each call. 400 calls at once cannot pass it (tested).
 - "Delete my data" removes chats, ratings and profile. Cost rows stay, linked to nobody.
 - Keys and the portal link live only in server settings. Logs hold IDs, times and codes.
@@ -99,7 +99,7 @@ You need Node 22 and Postgres 16.
 ```bash
 npm install
 cp .env.example .env.local     # then fill it in
-node --env-file=.env.local scripts/migrate.mjs
+npm run db:migrate
 npm run dev
 ```
 
@@ -109,10 +109,11 @@ No keys yet? Run `npm run fake:gemini` and `npm run fake:portal` in two terminal
 npm test
 ```
 
-73 tests cover the source check, resume files, ranking, double taps, lost servers, the spending cap, privacy, and the agent against stand-ins for Gemini and the portal. They need a database called `assistant_test`; set `TEST_DATABASE_URL` to point at it.
+The tests cover the source check, resume files, ranking, double taps, lost servers, the spending cap, privacy, and the agent against stand-ins for Gemini and the portal. They need a database called `assistant_test`; set `TEST_DATABASE_URL` to point at it.
 
 ## Limits I know about
 
+- Model prices came from search results on 29 Dec 2026 and still need checking on Google's page.
 - English is checked best. Hindi and Hinglish replies skip one of the rules.
 - Scanned resumes are refused, not read.
 - Job quality depends on how much each post says. With fewer than two listed skills, no score is shown.

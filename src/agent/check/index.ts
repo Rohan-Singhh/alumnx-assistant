@@ -40,7 +40,7 @@ export function checkClaim(text: string, quotes: string[], doc: SourceDoc, perso
       ),
     )
     .join('\n');
-  const said = correctable(text, personSaid);
+  const said = deniedWords(text, personSaid);
 
   if (ABSENT.test(text)) errors.push('the document does not cover this topic, so use "missing"');
   errors.push(...checkFacts(text, quoted, lines, said));
@@ -52,27 +52,66 @@ export function checkClaim(text: string, quotes: string[], doc: SourceDoc, perso
   return { ok: !errors.length, errors, cites };
 }
 
-/** A sentence about a job or about the person must only use what the portal or the person said. */
-export function checkAgainst(text: string, known: string): Check {
+/**
+ * A sentence about the person or about jobs. It carries no quote, so it may not say anything about Alumnx itself.
+ * `data` is what the resume and the portal say. `said` is what the person typed, which may be wrong.
+ */
+export function checkUnquoted(text: string, { data, said }: { data: string; said: string }): Check {
   const errors: string[] = [];
-  const have = new Set(facts(known));
-  const bare = new Set(facts(known).map(withoutUnit));
-  for (const f of facts(text))
-    if (!have.has(f) && !bare.has(withoutUnit(f))) errors.push(`"${f}" was not stated`);
+  const known = `${data}\n${said}`;
+  const have = new Set(facts(known).map(withoutUnit));
+  for (const fact of facts(text)) {
+    const isKnownFact = fact.startsWith('₹') ? facts(data).includes(fact) : have.has(withoutUnit(fact));
+    if (!isKnownFact) errors.push(`"${fact}" was not stated`);
+  }
   const knownWords = new Set(words(known));
-  for (const n of names(text)) if (!isKnown(n, knownWords, known)) errors.push(`"${n}" was not stated`);
-  if (ABSENT.test(text)) errors.push('this needs a source');
+  for (const name of names(text))
+    if (!isKnown(name, knownWords, known)) errors.push(`"${name}" was not stated`);
+  for (const sentence of sentences(text)) {
+    const repeatsThePerson = /^\W*you (said|told me|asked|mentioned|wanted)\b/i.test(sentence);
+    const claim =
+      sentence.match(PROMISE)?.[0] ?? (repeatsThePerson ? undefined : sentence.match(ABOUT_ALUMNX)?.[0]);
+    if (claim && !data.toLowerCase().includes(claim.toLowerCase()))
+      errors.push(`"${claim}" needs a "kb" block with a quote`);
+  }
   return { ok: !errors.length, errors, cites: [] };
 }
+/** Words that only a quoted document may back up. */
+const PROMISE = /\bguarantee\w*|\bcertificate|\bfree\b|\brefund\w*|\binstal?l?ments?\b|\bdiscounts?\b/i;
+const ABOUT_ALUMNX =
+  /\balumnx\b|\bvijender\b|\baccelerator\b|\bmentorship\b|\bstandard plan\b|\bplacement\b|\bcohort\b|\binternship\b|\btalent hunt\b|\bfees?\b/i;
+
+/** A question back to the person. It has to be only a question, with no claim tucked inside. */
+export function isSafeQuestion(text: string): boolean {
+  const startsLikeOne =
+    /^(which|what|when|where|who|how|do|does|are|is|would|want|should|shall|can|could|have|or|kya|kaun|kaunsa|aap|क्या|कौन)\b|^(क्या|कौन)/i;
+  return (
+    startsLikeOne.test(text) &&
+    /\?$/.test(text) &&
+    text.length <= 160 &&
+    !/[.!]\s/.test(text) &&
+    !facts(text).length &&
+    !PROMISE.test(text) &&
+    !ABSENT.test(text) &&
+    !EVERYONE.test(text)
+  );
+}
+
 const withoutUnit = (fact: string) => fact.replace(/^₹|[a-z%]+$/g, '');
 
-/** What the person said may be repeated only to correct it: "No, it is ₹20,060, not ₹15,000." */
-function correctable(text: string, personSaid: string) {
-  const denials = sentences(text)
-    .filter((s) => /\b(no|not|isn['’]t|nahi)\b|नहीं/i.test(s))
+/**
+ * Words the person used that a reply may repeat only to deny them, so only right after "not":
+ * "It is ₹20,060, not ₹15,000."
+ */
+function deniedWords(text: string, personSaid: string): Set<string> {
+  const denied = [
+    ...text.matchAll(/\b(?:not|isn['’]t|wasn['’]t)\s+(.{1,40}?)(?=[,.;:!?](?:\s|$)|\s+but\b|$)/gi),
+    ...text.matchAll(/(\S+(?:\s\S+)?)\s+(?:nahi|नहीं)/gi),
+  ]
+    .map((match) => match[1])
     .join('\n');
   const spoken = new Set([...facts(personSaid), ...words(personSaid)]);
-  return new Set([...facts(denials), ...words(denials)].filter((v) => spoken.has(v)));
+  return new Set([...facts(denied), ...words(denied)].filter((value) => spoken.has(value)));
 }
 
 function checkFacts(text: string, quoted: string, lines: string, said: Set<string>): string[] {
@@ -131,6 +170,8 @@ const EVERYONE = /\b(every|everyone|everybody|all|each|anyone|always|sabko|sabhi
 
 function checkDirection(text: string, quoted: string, lines: string, said: Set<string>): string[] {
   const errors: string[] = [];
+  const quotedFacts = new Set(facts(quoted));
+  if ([...said].some((word) => quotedFacts.has(word))) errors.push('you deny something the quote says');
   const row = /: (Yes|No)\b/;
   if (row.test(lines) && !row.test(quoted)) errors.push('quote the Yes or No cell too');
   const mixed = /: Yes\b/.test(quoted) && /: No\b/.test(quoted);

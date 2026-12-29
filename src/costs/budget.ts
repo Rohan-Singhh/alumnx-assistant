@@ -21,23 +21,19 @@ export async function withBudget<T>(call: Call, run: () => Promise<{ value: T; u
   const id = await reserve(call, day, worst);
   if (!id) throw new AppError('budget');
   const started = Date.now();
+  let result: { value: T; usage: Usage };
   try {
-    const { value, usage } = await run();
-    await settle(id, costOf(price, usage), usage, price.id, Date.now() - started);
-    return value;
+    result = await run();
   } catch (error) {
-    // Google may still have billed a call that timed out, so keep the full reservation as spent.
-    const unanswered = error instanceof AppError && error.code === 'deadline';
-    await settle(
-      id,
-      unanswered ? worst : 0,
-      { input: 0, cached: 0, output: 0, thinking: 0 },
-      price.id,
-      Date.now() - started,
-    );
+    // Google may still bill a call that timed out, so count it at its worst case. Other failures cost nothing.
+    const mayBeBilled = error instanceof AppError && error.code === 'deadline';
+    await settle(id, mayBeBilled ? worst : 0, NOTHING, price.id, Date.now() - started);
     throw error;
   }
+  await settle(id, costOf(price, result.usage), result.usage, price.id, Date.now() - started);
+  return result.value;
 }
+const NOTHING: Usage = { input: 0, cached: 0, output: 0, thinking: 0 };
 
 export async function reserve(
   call: Call,
@@ -78,7 +74,7 @@ export async function settle(
   );
 }
 
-/** A server that died mid-call leaves a reservation behind. Count it as spent after ten minutes. */
+/** A server that died during a call leaves a reservation behind. Once it is ten minutes old, count it as spent. */
 export async function expireReservations(): Promise<void> {
   await db().query(
     `with x as (

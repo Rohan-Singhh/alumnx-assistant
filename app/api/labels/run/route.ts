@@ -1,4 +1,3 @@
-import { expireReservations } from '@/src/costs/budget';
 import { processLabels } from '@/src/labels/process';
 import { config } from '@/src/platform/config';
 import { fail, json } from '@/src/platform/http';
@@ -9,6 +8,5 @@ export const maxDuration = 120;
 export async function GET(request: Request) {
   if (!config.cronSecret || request.headers.get('authorization') !== `Bearer ${config.cronSecret}`)
     return fail('internal', 401);
-  await expireReservations();
   return json({ labelled: await processLabels(40) });
 }

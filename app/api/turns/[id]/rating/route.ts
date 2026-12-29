@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fail, isUuid, json, notFound, withVisitor } from '@/src/platform/http';
-import { setRating } from '@/src/platform/read';
+import { setRating } from '@/src/platform/queries';
 
 const Body = z.object({ value: z.enum(['happy', 'neutral', 'not_happy']).nullable() });
 

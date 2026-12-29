@@ -5,7 +5,7 @@ import type { Reply } from '../../src/contracts';
 import { reserve, settle } from '../../src/costs/budget';
 import { claimLabel } from '../../src/labels/process';
 import { allow } from '../../src/platform/limits';
-import { getConversation, getTurn, setRating } from '../../src/platform/read';
+import { getConversation, getTurn, setRating } from '../../src/platform/queries';
 import { newSession, sessionHash } from '../../src/platform/session';
 import { claimTurn, failTurn, finishTurn, renewLease } from '../../src/platform/turns';
 

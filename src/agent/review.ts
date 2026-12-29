@@ -1,9 +1,9 @@
 // Turns the model's draft into blocks that may be sent, or into a list of what is wrong with it.
 import type { Block, JobCard } from '../contracts';
 import type { JobsResult } from '../jobs/match';
-import { checkAgainst, checkClaim } from './check';
+import { checkClaim, checkUnquoted, isSafeQuestion } from './check';
 import { describeJob, type Context } from './context';
-import { isSafeQuestion, missingText, plainText, safeTopic, type Lang } from './fixed-text';
+import { missingText, plainText, safeTopic, type Lang } from './fixed-text';
 import { Draft, type AgentTurn, type DraftBlock } from './tools';
 
 export type Review = { good: Block[]; problems: { block: number; errors: string[] }[]; lang: Lang };
@@ -56,9 +56,9 @@ function reviewBlock(
     const check = checkClaim(text, draft.quotes ?? [], draft.source, said);
     return check.ok ? { source: draft.source, text, cites: check.cites } : check.errors;
   }
-  const person = `${said}\n${describePerson(turn.context)}`;
+  const resume = describePerson(turn.context);
   if (draft.source === 'profile') {
-    const check = checkAgainst(text, person);
+    const check = checkUnquoted(text, { data: resume, said });
     return check.ok ? { source: 'profile', text } : check.errors;
   }
   const refs = [...new Set(draft.job_refs ?? [])];
@@ -67,8 +67,13 @@ function reviewBlock(
   );
   if (!refs.length || !refs.every((ref) => shown.has(ref)))
     return ['list the refs of jobs shown in this chat in job_refs'];
-  const known = [person, jobs?.text, `${refs.length}`, ...refs.map((ref) => describeJob(shown.get(ref)!))];
-  const check = checkAgainst(text, known.join('\n'));
+  const data = [
+    resume,
+    jobs?.text,
+    `${refs.length}`,
+    ...refs.map((ref) => describeJob(shown.get(ref)!)),
+  ].join('\n');
+  const check = checkUnquoted(text, { data, said });
   return check.ok ? { source: 'job', text, jobRefs: refs } : check.errors;
 }
 

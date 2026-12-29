@@ -3,8 +3,8 @@
 type Price = { id: string; models: RegExp; from: string; input: number; cached: number; output: number };
 
 /**
- * Newest first. The date matters: search results on 29 Dec 2026 said Flash prices double on 1 Jan 2027.
- * Source: Google's Gemini pricing page, read through search results. To be confirmed on the page itself.
+ * Newest first, because prices change on a date. These came from search results on 29 Dec 2026,
+ * not from Google's pricing page, so check them there before relying on the totals.
  */
 const PRICES: Price[] = [
   {

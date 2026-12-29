@@ -48,7 +48,7 @@ export function ChatList({ conversations, openId, visible, onOpen, onNew, onMemo
         <button onClick={onMemory}>
           <UserRoundCheck size={19} aria-hidden /> What I remember
         </button>
-        <Link href="/dashboard">
+        <Link href="/dashboard" replace={visible}>
           <BarChart3 size={19} aria-hidden /> Dashboard
         </Link>
       </footer>

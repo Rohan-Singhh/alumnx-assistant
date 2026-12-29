@@ -1,34 +1,39 @@
-// Applies every file in db/migrations once, in name order. Safe to run on each deploy.
+// Applies every file in db/migrations once, in name order. Runs before each production build.
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  if (process.env.VERCEL_ENV === 'production') throw new Error('DATABASE_URL is not set');
-  console.log('DATABASE_URL is not set, skipping migrations');
+const { DATABASE_URL, VERCEL_ENV } = process.env;
+if (!DATABASE_URL) {
+  console.log('DATABASE_URL is not set, so no migrations were run');
   process.exit(0);
 }
+if (VERCEL_ENV && VERCEL_ENV !== 'production') {
+  console.log('Preview build: leaving the database alone');
+  process.exit(0);
+}
+
 const dir = path.join(import.meta.dirname, '../db/migrations');
-const client = new pg.Client({ connectionString: url });
+const client = new pg.Client({ connectionString: DATABASE_URL });
 await client.connect();
 try {
-  await client.query('select pg_advisory_lock(724001)');
+  // One transaction, so a failure changes nothing. Its lock is released with it, also behind a connection pooler.
+  await client.query('begin');
+  await client.query('select pg_advisory_xact_lock(724001)');
   await client.query(
     'create table if not exists migration (name text primary key, applied_at timestamptz default now())',
   );
-  const done = new Set((await client.query('select name from migration')).rows.map((r) => r.name));
+  const done = new Set((await client.query('select name from migration')).rows.map((row) => row.name));
   for (const name of fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((file) => file.endsWith('.sql'))
     .sort()) {
     if (done.has(name)) continue;
-    await client.query('begin');
     await client.query(fs.readFileSync(path.join(dir, name), 'utf8'));
     await client.query('insert into migration (name) values ($1)', [name]);
-    await client.query('commit');
     console.log('applied', name);
   }
+  await client.query('commit');
 } finally {
   await client.end();
 }

@@ -4,11 +4,11 @@ import type { Spender } from '../costs/budget';
 import type { Profile, Reply, Resume, Stage, WorkMode } from '../contracts';
 import { db } from '../platform/db';
 import { compareJobs } from './compare';
-import { cityOf, parsePlace } from './fields';
+import { cityOf, normal, parsePlace } from './fields';
 import { searchByKeyword, searchByResume, type Found } from './portal';
-import { rank, REASONS, whyNot, type Reason } from './rank';
-import { normal, readResume } from './read';
-import type { Compared, Job, Wants } from './types';
+import { placeProblem, rank, REASONS, whyNot, type Reason } from './rank';
+import { readResume } from './resume';
+import type { Job, Wants } from './types';
 import { matchedCard, NO_RESUME, PORTAL_DOWN, searchCard, searchSummary, shortlistSummary } from './wording';
 
 export type JobsContext = {
@@ -31,68 +31,65 @@ const POOL_AT_MOST = 120;
 /** A new resume: read it, remember the profile, then search and rank. */
 export async function matchNewResume(resumeText: string, ctx: JobsContext): Promise<JobsResult> {
   ctx.onStage('reading');
-  // The portal's resume search needs only the text, so it runs while the model is still reading.
-  const [resume, byResume] = await Promise.all([
-    readResume(resumeText, ctx.spender, ctx.signal),
-    searchByResume(resumeText, ctx.visitorId),
-  ]);
+  // Reading comes first, and alone: a file that turns out not to be a resume must never reach the portal.
+  const resume = await readResume(resumeText, ctx.spender, ctx.signal);
   await db().query(
     `insert into profile (visitor_id, resume) values ($1, $2)
      on conflict (visitor_id) do update set resume = excluded.resume, updated_at = now()`,
     [ctx.visitorId, JSON.stringify(resume)],
   );
+  await db().query('delete from job_pool where visitor_id = $1', [ctx.visitorId]);
   ctx.profile.resume = resume;
-  ctx.onStage('searching');
-  const byKeyword = await Promise.all(keywords(resume, ctx.profile.targetRole).map(searchByKeyword));
-  return shortlist(await newPool([byResume, ...byKeyword], ctx.visitorId), resume, {}, ctx);
+  const pool = await findJobs(resumeText, keywords(resume, ctx.profile.targetRole), ctx);
+  return pool ? shortlist(pool, resume, {}, ctx) : PORTAL_DOWN;
 }
 
 /** The saved resume with new filters. "Only remote ones" reuses the last search if it is under a day old. */
 export async function matchSavedResume(filters: Filters, ctx: JobsContext): Promise<JobsResult> {
   const { resume } = ctx.profile;
   if (!resume) return NO_RESUME;
-  const isNewRole = !!filters.role && !resume.searches.some((s) => normal(s) === normal(filters.role!));
-  const saved = isNewRole ? null : await savedPool(ctx.visitorId);
-  if (saved) return shortlist(saved, resume, filters, ctx);
-
-  ctx.onStage('searching');
-  const summary = `${resume.titles.join(', ')}\nSkills: ${resume.skills.join(', ')}\nExperience: ${resume.years} years`;
-  const results = await Promise.all([
-    searchByResume(summary, ctx.visitorId),
-    ...keywords(resume, filters.role ?? ctx.profile.targetRole).map(searchByKeyword),
-  ]);
-  return shortlist(await newPool(results, ctx.visitorId), resume, filters, ctx);
+  let pool = filters.role ? null : await savedPool(ctx.visitorId);
+  if (!pool) {
+    const summary = `${resume.titles.join(', ')}\nSkills: ${resume.skills.join(', ')}\nExperience: ${resume.years} years`;
+    pool = await findJobs(summary, keywords(resume, filters.role ?? ctx.profile.targetRole), ctx);
+  }
+  return pool ? shortlist(pool, resume, filters, ctx) : PORTAL_DOWN;
 }
 
 const keywords = (resume: Resume, role?: string) =>
   [...new Set([role ?? '', ...resume.searches].map((s) => s.toLowerCase()).filter(Boolean))].slice(0, 5);
 
-// The pool: every job found for this person, kept so a follow-up does not search again.
-type Pool = { jobs: Compared[]; savedAt?: string; down: boolean };
-
-async function newPool(results: Found[], visitorId: string): Promise<Pool> {
-  const answered = results.filter((r) => r.status !== 'down');
-  const jobs = withoutRepeats(answered.flatMap((r) => r.jobs)).slice(0, POOL_AT_MOST);
-  const savedAt = answered.flatMap((r) => (r.status === 'saved' ? [r.savedAt] : [])).sort()[0];
-  if (jobs.length) {
-    await db().query(
-      `insert into job_pool (visitor_id, jobs, from_cache) values ($1, $2, $3)
-       on conflict (visitor_id) do update set jobs = excluded.jobs, from_cache = excluded.from_cache, fetched_at = now()`,
-      [visitorId, JSON.stringify(jobs), !!savedAt],
-    );
-  }
-  return { jobs, savedAt, down: !answered.length };
+/** Every job found for one person. Kept for a day, so a follow-up does not search again. */
+async function findJobs(resumeText: string, searches: string[], ctx: JobsContext): Promise<Found | null> {
+  ctx.onStage('searching');
+  const results = await Promise.all([
+    searchByResume(resumeText, ctx.visitorId),
+    ...searches.map(searchByKeyword),
+  ]);
+  const answered = results.filter((r) => r !== null);
+  if (!answered.length) return null;
+  const pool: Found = {
+    jobs: withoutRepeats(answered.flatMap((r) => r.jobs)).slice(0, POOL_AT_MOST),
+    fetchedAt: new Date(Math.min(...answered.map((r) => r.fetchedAt.getTime()))), // as old as its oldest part
+    isSavedCopy: answered.some((r) => r.isSavedCopy),
+  };
+  await db().query(
+    `insert into job_pool (visitor_id, jobs, fetched_at, is_saved_copy) values ($1, $2, $3, $4)
+     on conflict (visitor_id) do update
+       set jobs = excluded.jobs, fetched_at = excluded.fetched_at, is_saved_copy = excluded.is_saved_copy`,
+    [ctx.visitorId, JSON.stringify(pool.jobs), pool.fetchedAt, pool.isSavedCopy],
+  );
+  return pool;
 }
 
-async function savedPool(visitorId: string): Promise<Pool | null> {
+/** A pool made while the portal was down is not reused, because the portal may be back. */
+async function savedPool(visitorId: string): Promise<Found | null> {
   const { rows } = await db().query(
-    `select jobs, from_cache, fetched_at from job_pool where visitor_id = $1 and fetched_at > now() - interval '24 hours'`,
+    `select jobs, fetched_at from job_pool
+     where visitor_id = $1 and not is_saved_copy and fetched_at > now() - interval '24 hours'`,
     [visitorId],
   );
-  const [pool] = rows;
-  return pool
-    ? { jobs: pool.jobs, savedAt: pool.from_cache ? pool.fetched_at.toISOString() : undefined, down: false }
-    : null;
+  return rows[0] ? { jobs: rows[0].jobs, fetchedAt: rows[0].fetched_at, isSavedCopy: false } : null;
 }
 
 /** The same post can come from several searches, or be listed twice. The one that says the most is kept. */
@@ -109,13 +106,13 @@ function withoutRepeats(jobs: Job[]): Job[] {
   });
 }
 
+/** Steps three to five: filter, compare, rank. */
 async function shortlist(
-  pool: Pool,
+  pool: Found,
   resume: Resume,
   filters: Filters,
   ctx: JobsContext,
 ): Promise<JobsResult> {
-  if (pool.down) return PORTAL_DOWN;
   const wants = wantsFrom(filters, ctx.profile);
   const removed = new Map<Reason, number>();
   const remove = (reason: Reason, count = 1) => removed.set(reason, (removed.get(reason) ?? 0) + count);
@@ -129,13 +126,12 @@ async function shortlist(
   const promising = possible
     .sort((a, b) => overlap(b, resume, wants) - overlap(a, resume, wants))
     .slice(0, COMPARE_AT_MOST);
-  remove('weak_fit', possible.length - promising.length);
 
-  if (promising.some((job) => !job.needs)) ctx.onStage('comparing');
-  const compared = await compareNew(promising, pool, resume, wants, ctx);
+  if (promising.length) ctx.onStage('comparing');
+  const compared = await compareJobs(promising, resume, wants.role, ctx.spender, ctx.signal);
   const { top, close, weak } = rank(compared, resume, wants);
   const shown = top.length ? top : close;
-  remove('weak_fit', weak - close.length);
+  remove('weak_fit', possible.length - promising.length + weak - close.length);
 
   return {
     text: shortlistSummary({ top: top.length, close: close.length, checked: pool.jobs.length }, wants),
@@ -145,33 +141,8 @@ async function shortlist(
       .filter(([, count]) => count > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([reason, count]) => ({ reason: REASONS[reason], count })),
-    jobsSavedAt: pool.savedAt,
+    jobsSavedAt: pool.isSavedCopy ? pool.fetchedAt.toISOString() : undefined,
   };
-}
-
-/** Compares only the jobs we have not compared before, and keeps the result in the pool. */
-async function compareNew(
-  jobs: Compared[],
-  pool: Pool,
-  resume: Resume,
-  wants: Wants,
-  ctx: JobsContext,
-): Promise<Compared[]> {
-  const results = await compareJobs(
-    jobs.filter((job) => !job.needs),
-    resume,
-    wants.role,
-    ctx.spender,
-    ctx.signal,
-  );
-  if (!results.length) return jobs;
-  const byLink = new Map(results.map((job) => [job.url, job]));
-  const update = (list: Compared[]) => list.map((job) => byLink.get(job.url) ?? job);
-  await db().query('update job_pool set jobs = $2 where visitor_id = $1', [
-    ctx.visitorId,
-    JSON.stringify(update(pool.jobs)),
-  ]);
-  return update(jobs);
 }
 
 /** What was asked for now comes first, then what the person told us before. */
@@ -202,22 +173,19 @@ export async function searchJobs(
   ctx: JobsContext,
 ): Promise<JobsResult> {
   ctx.onStage('searching');
-  const result = await searchByKeyword(query.keyword);
-  if (result.status === 'down') return PORTAL_DOWN;
+  const found = await searchByKeyword(query.keyword);
+  if (!found) return PORTAL_DOWN;
   const city = query.city && (cityOf(query.city) ?? query.city);
+  const wants: Wants = { cities: city ? [city] : [], mode: query.mode };
 
-  const open = result.jobs.filter((job) => job.url && !parsePlace(job).abroad);
-  const fits = open.filter((job) => {
-    const place = parsePlace(job);
-    if (query.mode === 'remote' && place.mode !== 'remote') return false;
-    return !city || place.mode === 'remote' || !place.cities.length || place.cities.includes(city);
-  });
+  const abroad = found.jobs.filter((job) => parsePlace(job).abroad).length;
+  const open = found.jobs.filter((job) => job.url && !parsePlace(job).abroad);
+  const fits = open.filter((job) => !placeProblem(job, wants));
   fits.sort((a, b) => Number(!parsePlace(a).mode) - Number(!parsePlace(b).mode)); // "place not stated" goes last
-  const abroad = result.jobs.filter((job) => parsePlace(job).abroad).length;
   return {
     text: searchSummary({ ...query, city }, fits.length, open.length),
     jobs: (fits.length ? fits : open).slice(0, 5).map((job, i) => searchCard(job, `J${ctx.nextRef + i}`)),
     removed: abroad ? [{ reason: REASONS.outside_india, count: abroad }] : undefined,
-    jobsSavedAt: result.status === 'saved' ? result.savedAt : undefined,
+    jobsSavedAt: found.isSavedCopy ? found.fetchedAt.toISOString() : undefined,
   };
 }

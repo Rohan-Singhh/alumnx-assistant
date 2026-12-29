@@ -1,15 +1,17 @@
 // Every type shared between the server and the browser lives here.
 
 export type Mood = 'happy' | 'neutral' | 'not_happy';
-export type Topic =
-  | 'fees_plans'
-  | 'schedule_curriculum'
-  | 'eligibility'
-  | 'career_advice'
-  | 'jobs_resume'
-  | 'talent_hunt'
-  | 'company_founder'
-  | 'other';
+export const TOPICS = [
+  'fees_plans',
+  'schedule_curriculum',
+  'eligibility',
+  'career_advice',
+  'jobs_resume',
+  'talent_hunt',
+  'company_founder',
+  'other',
+] as const;
+export type Topic = (typeof TOPICS)[number];
 export type Outcome = 'answered' | 'partial' | 'not_in_kb' | 'jobs' | 'chat';
 export type WorkMode = 'remote' | 'office' | 'hybrid' | 'any';
 export type FileKind = 'pdf' | 'word' | 'sample';
@@ -49,6 +51,7 @@ export type Block =
   | { source: 'plain'; text: string };
 
 export type Score = { skills: number; level: number; role: number; city: number };
+export const SCORE_WEIGHTS: Score = { skills: 50, level: 25, role: 15, city: 10 };
 export type JobCard = {
   id: string;
   ref: string;
@@ -88,7 +91,7 @@ export type Turn = {
   reply?: Reply;
   rating?: Mood;
   costNano: number;
-  error?: { code: ErrorCode; retryable: boolean };
+  error?: { code: ErrorCode; retryable: boolean; message?: string };
 };
 
 export type StreamEvent =

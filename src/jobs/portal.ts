@@ -87,16 +87,19 @@ function session(url: string): Promise<Session> {
   return shared.session;
 }
 
-export type Found =
-  { status: 'live'; jobs: Job[] } | { status: 'saved'; jobs: Job[]; savedAt: string } | { status: 'down' };
+/** `isSavedCopy` means the portal did not answer, so these are from an earlier search. */
+export type Found = { jobs: Job[]; fetchedAt: Date; isSavedCopy: boolean };
 
 export const searchByKeyword = (keyword: string) =>
   search('search_jobs_by_keyword', keyword.trim().toLowerCase(), null);
 export const searchByResume = (resumeText: string, visitorId: string) =>
   search('search_jobs_by_resume', resumeText, visitorId);
 
-/** A fresh result is reused for ten minutes. If the portal fails, one up to 48 hours old is used and marked as saved. */
-async function search(tool: SearchTool, text: string, visitorId: string | null): Promise<Found> {
+/**
+ * A result is reused for ten minutes. If the portal fails, one up to 48 hours old is used instead.
+ * Null means there is nothing to show.
+ */
+async function search(tool: SearchTool, text: string, visitorId: string | null): Promise<Found | null> {
   const key = createHash('sha256')
     .update(`${tool}\n${visitorId ?? ''}\n${text}`)
     .digest('hex');
@@ -106,7 +109,7 @@ async function search(tool: SearchTool, text: string, visitorId: string | null):
     `select jobs, fetched_at, fetched_at > now() - interval '10 minutes' as fresh from portal_cache where key = $1 and fetched_at > now() - interval '48 hours'`,
     [key],
   );
-  if (saved?.fresh) return { status: 'live', jobs: saved.jobs };
+  if (saved?.fresh) return { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: false };
 
   const jobs = await ask(tool, text);
   if (jobs) {
@@ -114,11 +117,9 @@ async function search(tool: SearchTool, text: string, visitorId: string | null):
       `insert into portal_cache (key, visitor_id, jobs) values ($1, $2, $3) on conflict (key) do update set jobs = excluded.jobs, fetched_at = now()`,
       [key, visitorId, JSON.stringify(jobs)],
     );
-    return { status: 'live', jobs };
+    return { jobs, fetchedAt: new Date(), isSavedCopy: false };
   }
-  return saved
-    ? { status: 'saved', jobs: saved.jobs, savedAt: saved.fetched_at.toISOString() }
-    : { status: 'down' };
+  return saved ? { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: true } : null;
 }
 
 /** The portal's jobs, or null if it did not give a usable answer. Errors can contain the private link, so only their type is logged. */

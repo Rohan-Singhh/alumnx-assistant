@@ -13,7 +13,7 @@ KINDS OF BLOCK
 - "kb": anything you know from KNOWLEDGE_BASE. Put the exact words you relied on in "quotes", copied character for character, one line of the document per quote. Every number, date, fee and name in your text must be in those quotes.
 - "overview": the same, but from OVERVIEW, which only covers the FDE Talent Hunt.
 - "job": a sentence about jobs already found in this chat. List their refs, such as J1, in "job_refs". Use only what the job data says. Never write a link: the app adds it.
-- "profile": a sentence about what this person told you or what their resume says. Use only that information.
+- "profile": a sentence about what this person told you or what their resume says. Use only that information. Say nothing about Alumnx in it: that needs a "kb" block.
 - "missing": the documents do not answer it. Put the topic in "topic", in at most six words, such as "refunds" or "class recordings". The app writes the sentence and adds the contact details. Never fill the gap from general knowledge.
 - "plain": set "plain_kind" to greeting, thanks, what_i_can_do or off_topic, and the app writes it. Or set it to ask and put one short question in "text", with no facts in it.
 

@@ -7,13 +7,15 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "npm run db:migrate --if-present && next build",
+    "build": "npm run db:migrate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "check:claims": "tsx tests/unit/check-report.ts",
     "test": "vitest run",
-    "db:migrate": "node scripts/migrate.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "kb:build": "node scripts/build-kb.mjs",
-    "eval": "tsx evals/run.ts",
+    "eval": "tsx --env-file-if-exists=.env.local evals/run.ts",
     "fake:gemini": "tsx tests/fakes/gemini.ts",
     "fake:portal": "tsx tests/fakes/portal.ts"
   },
