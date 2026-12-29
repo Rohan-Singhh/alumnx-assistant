@@ -10,6 +10,10 @@ A WhatsApp-style assistant for Alumnx AI Labs. It answers questions from the Alu
 
 A learner deciding on a ₹20,060 course should not get an invented refund policy. So every claim must come with a quote, and code checks that quote against the document before the reply is sent.
 
+![Jobs matched to a made-up resume, each with a score and what is missing](docs/chat-jobs.png)
+
+_Screenshots use a stand-in jobs portal. The companies are made up._
+
 ## Try it in three minutes
 
 1. Ask **What's the difference between the two plans?** Tap a yellow source to see the passage.
@@ -19,6 +23,10 @@ A learner deciding on a ₹20,060 course should not get an invented refund polic
 5. Rate a reply and open the dashboard.
 
 ## How one message flows
+
+![Flowchart of the agent, its tools and the source check](docs/flowchart.png)
+
+The full plan, with failure cases and trade-offs, is in [docs/architecture.pdf](docs/architecture.pdf).
 
 ```
 message > gate > claim the turn > agent (4 steps at most) > source check > save > reply
@@ -70,6 +78,10 @@ The two fresh misses led to two new rules, so that set is no longer fresh. A rea
 ## Something Alumnx should know
 
 The Knowledge Base says the hunt began on 28 Dec at 8 PM and interns are announced by 6 Jan. The newer overview, the guide and the website say 29 Dec at 11 AM and 7 Jan. The assistant gives the Knowledge Base answer first, then what the overview says. `npm run kb:build` reads both documents and reports when either changes.
+
+## Dashboard
+
+![Dashboard with human and AI sentiment shown apart, topics, gaps and cost](docs/dashboard.png)
 
 ## Privacy and security
 
