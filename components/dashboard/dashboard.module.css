@@ -21,10 +21,11 @@
 .totals small { display: block; font: 400 13.5px/1.35 var(--text); color: var(--ink-soft); }
 
 .grid { columns: 430px 2; column-gap: 16px; }
-.grid > section { break-inside: avoid; margin-bottom: 16px; }
+.grid > section { break-inside: avoid; }
+.grid > section + section { margin-top: 16px; }
 .card { background: #fff; border-radius: 14px; padding: 19px 20px 21px; min-width: 0; }
 .card h2 { font-size: 21px; }
-.wide { margin-top: 0; }
+.wide { margin-top: 16px; }
 .accent { background: linear-gradient(var(--highlight), var(--highlight)) 0 0 / 100% 6px no-repeat #fff; }
 .quiet { color: var(--ink-soft); font-size: 14.5px; margin-bottom: 12px; }
 
