@@ -3,14 +3,15 @@ import type { Resume, Score } from '../contracts';
 import { parseLevel, parsePlace } from './fields';
 import type { Compared, Job, Wants } from './types';
 
+/** Read after a count: "12 needing more experience". */
 export const REASONS = {
-  no_link: 'had no link',
-  outside_india: 'are outside India',
-  not_remote: 'are not remote',
-  wrong_city: 'are in another city',
-  too_senior: 'need more experience',
-  too_junior: 'are internships',
-  weak_fit: 'were a weak match',
+  no_link: 'without a link',
+  outside_india: 'outside India',
+  not_remote: 'not remote',
+  wrong_city: 'in another city',
+  too_senior: 'needing more experience',
+  too_junior: 'for interns',
+  weak_fit: 'that match weakly',
 } as const;
 export type Reason = keyof typeof REASONS;
 
