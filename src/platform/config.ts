@@ -15,10 +15,10 @@ export const config = {
     return process.env.GEMINI_BASE_URL;
   },
   get model() {
-    return process.env.GEMINI_MODEL || 'gemini-flash-latest';
+    return process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
   },
-  get backupModel() {
-    return process.env.GEMINI_BACKUP_MODEL || undefined;
+  get embeddingModel() {
+    return process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2';
   },
   get portalUrl() {
     return process.env.ALUMNX_MCP_URL || undefined;
@@ -30,7 +30,7 @@ export const config = {
     return process.env.CRON_SECRET || undefined;
   },
   get dailyBudget() {
-    return { public: usd(process.env.DAILY_BUDGET_USD, 1.5), eval: usd(process.env.EVAL_BUDGET_USD, 3) };
+    return { public: usd(process.env.DAILY_BUDGET_USD, 0.3), eval: usd(process.env.EVAL_BUDGET_USD, 0.3) };
   },
 };
 

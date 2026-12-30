@@ -1,10 +1,17 @@
-import kbFile from '../../../kb/kb.json';
-import overviewFile from '../../../kb/overview.json';
-import type { Cite, SourceDoc } from '../../contracts';
-import { tokenize, words, type Token } from './text';
+import kbFile from '../../kb/kb.json';
+import overviewFile from '../../kb/overview.json';
+import type { Cite, SourceDoc } from '../contracts';
+import { tokenize, words, type Token } from '../agent/check/text';
 
 type Line = { kind: string; text: string };
-type Section = { id: string; title: string; lines: Line[]; raw: string; tokens: Token[]; joined: string };
+export type Section = {
+  id: string;
+  title: string;
+  lines: Line[];
+  raw: string;
+  tokens: Token[];
+  joined: string;
+};
 
 const index = (sections: { id: string; title: string; lines: Line[] }[]): Section[] =>
   sections.map((s) => {
@@ -18,10 +25,6 @@ export const documents: Record<SourceDoc, Section[]> = {
   overview: index(overviewFile.sections),
 };
 export const kbVersion = kbFile.version;
-
-/** The document exactly as the model reads it. */
-export const asPrompt = (doc: SourceDoc) =>
-  documents[doc].map((s) => `<section id="${s.id}" title="${s.title}">\n${s.raw}\n</section>`).join('\n');
 
 type Located = { ok: true; cite: Cite; window: string } | { ok: false; reason: string };
 

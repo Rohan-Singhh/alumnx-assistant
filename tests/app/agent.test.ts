@@ -70,12 +70,50 @@ test('answers with a source, and records what it cost', async () => {
   expect(reply.blocks[0]).toMatchObject({ source: 'kb', cites: [{ text: '₹20,060 incl. GST' }] });
   expect(turn.costNano).toBeGreaterThan(0);
 });
+test('sends a few passages, never the whole Knowledge Base', async () => {
+  await send('What does Standard cost?');
+  const sent = JSON.stringify(gemini.requests.at(-1));
+  expect(sent).toContain('20,060 incl. GST');
+  expect(sent).not.toContain('Capacitor label');
+  expect(sent.match(/<passage /g)!.length).toBeLessThanOrEqual(5);
+});
+test('looks a second time, in code, before saying it does not know', async () => {
+  gemini.script.push(
+    say({ source: 'missing', topic: 'office address' }),
+    say({ source: 'missing', topic: 'office address' }),
+  );
+  await send('What does Standard cost?');
+  expect(gemini.requests).toHaveLength(2);
+  expect(JSON.stringify(gemini.requests[1].contents.at(-1))).toContain('Kondapur');
+});
+test('a topic known to be in neither document needs no second look', async () => {
+  gemini.script.push(say({ source: 'missing', topic: 'refunds' }));
+  expect((await send('Can I get a refund?')).reply.outcome).toBe('not_in_kb');
+  expect(gemini.requests).toHaveLength(1);
+});
+test('the model can search again itself, and never gets the same passage twice', async () => {
+  gemini.script.push([call('search_knowledge', { query: 'office address' })], say(TRUE_FEE));
+  await send('What does Standard cost?');
+  const [first, second] = gemini.requests.map((r) => JSON.stringify(r.contents.at(-1)));
+  const about = (text: string) => [...text.matchAll(/about=\\"(.*?)\\"/g)].map((m) => m[1]);
+  expect(second).toContain('Kondapur');
+  expect(about(second).filter((path) => about(first).includes(path))).toEqual([]);
+});
+test('if the search by meaning fails, keywords still find the answer', async () => {
+  await db().query('truncate passage_vector');
+  process.env.GEMINI_EMBEDDING_MODEL = 'broken';
+  const { reply } = await send('What does Standard cost?');
+  delete process.env.GEMINI_EMBEDDING_MODEL;
+  expect(reply.outcome).toBe('answered');
+});
 test('a false fee is sent back once, and the corrected reply is used', async () => {
   gemini.script.push(say(FALSE_FEE), say(TRUE_FEE));
   const { reply } = await send('fee?');
   expect(reply.blocks.map((b) => b.text)).toEqual([TRUE_FEE.text]);
   expect(
-    (await db().query('select stage from model_call order by created_at')).rows.map((r) => r.stage),
+    (await db().query("select stage from model_call where stage <> 'search' order by created_at")).rows.map(
+      (r) => r.stage,
+    ),
   ).toEqual(['agent', 'agent_retry']);
 });
 test('a false fee sent twice never reaches the person', async () => {

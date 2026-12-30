@@ -1,0 +1,38 @@
+[
+  { "q": "how much do I have to shell out for the basic one", "needs": ["₹20,060"] },
+  { "q": "is there a cheaper option without job help?", "needs": ["₹20,060"] },
+  { "q": "I run a company, can the founder coach me personally?", "needs": ["5 leaders per cohort"] },
+  { "q": "what days do I have to show up", "needs": ["Mon to Fri, 9 to 10 PM IST"] },
+  { "q": "I never did machine learning before, is it ok?", "needs": ["No prior AI experience is needed"] },
+  { "q": "will I surely get hired after this?", "needs": ["We do not guarantee a job"] },
+  { "q": "what do I build on weekends", "needs": ["Saturday, 11 AM to 4 PM IST"] },
+  { "q": "who teaches it?", "needs": ["Vijender"] },
+  { "q": "tell me about the guy who started this", "needs": ["B.Tech from IIT Guwahati"] },
+  { "q": "where is your office", "needs": ["Kondapur"] },
+  { "q": "how do I talk to a human", "needs": ["+91 99490 14298"] },
+  { "q": "do they teach vector databases? which week?", "needs": ["Vector Embeddings in RAG"] },
+  { "q": "when do we learn langgraph", "needs": ["Build Agents using LangChain, LangGraph"] },
+  { "q": "someone who became a genai architect?", "needs": ["GenAI Architect"] },
+  { "q": "any student who got placed while in college", "needs": ["while I was still in engineering"] },
+  {
+    "q": "I have 5 yrs in java, what role should I target",
+    "needs": ["You already have the engineering depth"]
+  },
+  { "q": "what mistakes should I avoid while learning AI", "needs": ["Tutorial hopping"] },
+  { "q": "how to prepare for AI interviews", "needs": ["Be ready to explain every project"] },
+  { "q": "what kind of projects impress recruiters", "needs": ["Solve a real problem"] },
+  {
+    "q": "what exactly is a forward deployed engineer",
+    "needs": ["works directly with a customer or business team"]
+  },
+  { "q": "what did you make for the vet clinic", "needs": ["pet"] },
+  { "q": "do you train corporate teams", "needs": ["Corporate AI training"] },
+  { "q": "last date of the hackathon", "needs": ["3 Jan 2027"] },
+  { "q": "what do I get if I come third in the hunt", "needs": ["Ranks 3 to 5"] },
+  { "q": "what do I need to hand in for the challenge", "needs": ["GitHub repository URL"] },
+  { "q": "how is this different from other courses", "needs": ["A project every week"] },
+  { "q": "course ki fees kitni hai", "needs": ["₹20,060"] },
+  { "q": "class kab start hoga", "needs": ["18 Jan to 26 Feb 2027"] },
+  { "q": "kya fresher join kar sakta hai", "needs": ["1 to 8 years of experience"] },
+  { "q": "naukri ki guarantee hai kya", "needs": ["We do not guarantee a job"] }
+]

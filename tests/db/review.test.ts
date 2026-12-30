@@ -89,7 +89,9 @@ test('the public dashboard never shows words from someone’s message', async ()
   const say = (topic: string) => [
     { functionCall: { name: 'reply', args: { lang: 'en', blocks: [{ source: 'missing', topic }] } } },
   ];
-  gemini.script.push(say('priya sharma leave from tcs'), say('refund policy'), say('refunds'));
+  // The first is asked twice, because an unknown topic gets a second look.
+  const unknown = say('priya sharma leave from tcs');
+  gemini.script.push(unknown, unknown, say('refund policy'), say('refunds'));
   for (let i = 0; i < 3; i++) await send('a question');
   const seen = await loadDashboard('week', await newVisitor());
   expect(JSON.stringify(seen)).not.toMatch(/priya/i);
@@ -117,7 +119,7 @@ test('a database error while saving a cost does not make the call free', async (
   const call = {
     pool: 'public' as const,
     stage: 'agent' as const,
-    model: 'gemini-flash-latest',
+    model: 'gemini-3.1-flash-lite',
     maxInput: 9000,
     maxOutput: 1000,
   };
@@ -136,7 +138,7 @@ test('a call that timed out is counted at its worst case', async () => {
   const call = {
     pool: 'public' as const,
     stage: 'agent' as const,
-    model: 'gemini-flash-latest',
+    model: 'gemini-3.1-flash-lite',
     maxInput: 100,
     maxOutput: 100,
   };

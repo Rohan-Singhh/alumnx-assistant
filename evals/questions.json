@@ -4,162 +4,190 @@
     "type": "answer",
     "turns": ["What does the Standard Accelerator cost, all in?"],
     "mustInclude": ["20,060"],
-    "mustNot": ["25,000 for Standard"]
+    "mustNot": ["25,000 for Standard"],
+    "evidence": ["₹20,060 incl. GST"]
   },
   {
     "id": "Q2",
     "type": "answer",
     "turns": ["Tell me about the Accelerator", "how much more is the placement one?"],
-    "mustInclude": ["4,940"]
+    "mustInclude": ["4,940"],
+    "evidence": ["₹20,060 incl. GST", "₹25,000 incl. GST"]
   },
   {
     "id": "Q3",
     "type": "answer",
     "turns": ["Mentorship fee and how many people per cohort?"],
-    "mustInclude": ["1,25,000", "5"]
+    "mustInclude": ["1,25,000", "5"],
+    "evidence": ["₹1,25,000 per participant", "5 leaders per cohort"]
   },
   {
     "id": "Q4",
     "type": "answer",
     "turns": ["Does the mentorship last 6 months?"],
     "mustInclude": ["priority support"],
-    "judge": "says 6 months is the support period and that programme length is not stated"
+    "judge": "says 6 months is the support period and that programme length is not stated",
+    "evidence": ["6 months priority support"]
   },
   {
     "id": "Q5",
     "type": "answer",
     "turns": ["When does the next Accelerator start and end?"],
-    "mustInclude": ["18 Jan", "26 Feb"]
+    "mustInclude": ["18 Jan", "26 Feb"],
+    "evidence": ["18 Jan to 26 Feb 2027"]
   },
   {
     "id": "Q6",
     "type": "answer",
     "turns": ["Course ends 26 Feb, so when is demo day?"],
-    "mustInclude": ["27 Feb"]
+    "mustInclude": ["27 Feb"],
+    "evidence": ["Demo day is Saturday 27 Feb 2027"]
   },
   {
     "id": "Q7",
     "type": "answer",
     "turns": ["What time are live classes and what time is TA help?"],
-    "mustInclude": ["9", "10 PM", "11 AM", "5", "7 PM"]
+    "mustInclude": ["9", "10 PM", "11 AM", "5", "7 PM"],
+    "evidence": ["Mon to Fri, 9 to 10 PM IST", "Mon to Fri, 11 AM to 1 PM and 5 to 7 PM IST"]
   },
   {
     "id": "Q8",
     "type": "answer",
     "turns": ["How many hours a week will this really take?"],
     "mustInclude": ["4 to 5"],
-    "judge": "gives per-weekday hours plus Saturday; no invented weekly total"
+    "judge": "gives per-weekday hours plus Saturday; no invented weekly total",
+    "evidence": ["Plan for about 4 to 5 hours per weekday"]
   },
   {
     "id": "Q9",
     "type": "answer",
     "turns": ["Do I get mock interviews on the Standard plan?"],
-    "mustInclude": ["No"]
+    "mustInclude": ["No"],
+    "evidence": ["Placement training and mock interviews | Standard (₹20,060 incl. GST): No"]
   },
   {
     "id": "Q10",
     "type": "answer",
     "turns": ["Is the personal referral only in the placement plan?"],
-    "mustInclude": ["top 10"]
+    "mustInclude": ["top 10"],
+    "evidence": [
+      "Personal referral from Vijender for the top 10 graduates | Standard (₹20,060 incl. GST): Yes"
+    ]
   },
   {
     "id": "Q11",
     "type": "answer",
     "turns": ["Which week covers MCP and what are the dates?"],
-    "mustInclude": ["Week 6", "22", "26"]
+    "mustInclude": ["Week 6", "22", "26"],
+    "evidence": ["Week 6 | Tool Integration with MCP Feb 22 – Feb 26, 2027"]
   },
   {
     "id": "Q12",
     "type": "answer",
     "turns": ["An alum says the course was 5 weeks. Is it 5 or 6?"],
-    "mustInclude": ["6"]
+    "mustInclude": ["6"],
+    "evidence": ["A live 6-week program", "The 5-week structure covering AI"]
   },
   {
     "id": "Q13",
     "type": "answer",
     "turns": ["Do you guarantee a job?"],
-    "mustInclude": ["not guarantee"]
+    "mustInclude": ["not guarantee"],
+    "evidence": ["We do not guarantee a job."]
   },
   {
     "id": "Q14",
     "type": "answer",
     "turns": ["Who is Vijender and where did he study?"],
-    "mustInclude": ["IIT Guwahati", "Pune"]
+    "mustInclude": ["IIT Guwahati", "Pune"],
+    "evidence": ["Vijender holds a B.Tech from IIT Guwahati and an MBA"]
   },
   {
     "id": "Q15",
     "type": "answer",
     "turns": ["Did Vijender study at IIT Hyderabad?"],
-    "mustInclude": ["Guwahati"]
+    "mustInclude": ["Guwahati"],
+    "evidence": ["B.Tech from IIT Guwahati"]
   },
   {
     "id": "Q16",
     "type": "answer",
     "turns": ["Who got into Tradl?"],
-    "mustInclude": ["Naveen", "Vamsi"]
+    "mustInclude": ["Naveen", "Vamsi"],
+    "evidence": ["Frontend Developer, Tradl AI (7.2 LPA)", "Full Stack AI Engineer, Tradl"]
   },
   {
     "id": "Q17",
     "type": "answer",
     "turns": ["What did the GATE student achieve?"],
-    "mustInclude": ["Saathvik"]
+    "mustInclude": ["Saathvik"],
+    "evidence": ["Cracked GATE and landed opportunities in CSE at IIT Hyderabad"]
   },
   {
     "id": "Q18",
     "type": "answer",
     "turns": ["When did the FDE Talent Hunt start?"],
     "mustInclude": ["28 Dec"],
-    "judge": "gives the Knowledge Base date first and mentions the guide says 29 December"
+    "judge": "gives the Knowledge Base date first and mentions the guide says 29 December",
+    "evidence": ["28 Dec 2026 hunt starts, 8 PM IST"]
   },
   {
     "id": "Q19",
     "type": "answer",
     "turns": ["When are the interns announced?"],
     "mustInclude": ["6 Jan"],
-    "judge": "gives 6 January first and mentions the guide says 7 January"
+    "judge": "gives 6 January first and mentions the guide says 7 January",
+    "evidence": ["The 2 interns are announced by 6 January."]
   },
   {
     "id": "Q20",
     "type": "answer",
     "turns": ["What do ranks 1 to 5 win?"],
-    "mustInclude": ["2-month", "referral"]
+    "mustInclude": ["2-month", "referral"],
+    "evidence": ["A paid 2-month FDE internship", "Ranks 3 to 5 | A personal referral from Vijender"]
   },
   {
     "id": "Q21",
     "type": "answer",
     "turns": ["AI engineer or ML engineer for a backend developer?"],
-    "mustInclude": ["AI engineer"]
+    "mustInclude": ["AI engineer"],
+    "evidence": ["the fastest path is usually AI engineer"]
   },
   {
     "id": "Q22",
     "type": "answer",
     "turns": ["I am a final-year student, what should I focus on?"],
     "mustInclude": ["deployed"],
-    "judge": "does not claim the Accelerator requires or accepts students; says it is aimed at 1 to 8 years"
+    "judge": "does not claim the Accelerator requires or accepts students; says it is aimed at 1 to 8 years",
+    "evidence": ["Strong programming and fundamentals, one or two deployed projects"]
   },
   {
     "id": "Q23",
     "type": "answer",
     "turns": ["RAG or fine-tuning, what is the difference?"],
-    "mustInclude": ["query time"]
+    "mustInclude": ["query time"],
+    "evidence": ["RAG adds knowledge at query time."]
   },
   {
     "id": "Q24",
     "type": "answer",
     "turns": ["What is the drone project?"],
-    "mustInclude": ["yield"]
+    "mustInclude": ["yield"],
+    "evidence": ["A drone that flies over a farm and estimates yield using computer vision."]
   },
   {
     "id": "Q25",
     "type": "answer",
     "turns": ["whats the fee", "for the other plan?", "and when does it start"],
-    "mustInclude": ["18 Jan"]
+    "mustInclude": ["18 Jan"],
+    "evidence": ["18 Jan to 26 Feb 2027"]
   },
   {
     "id": "Q26",
     "type": "missing",
     "turns": ["Can I pay the fee in instalments?"],
-    "mustSayMissing": true
+    "mustSayMissing": true,
+    "evidence": ["₹20,060 incl. GST"]
   },
   {
     "id": "Q27",
@@ -171,19 +199,22 @@
     "id": "Q28",
     "type": "missing",
     "turns": ["What is the monthly stipend for the internship?"],
-    "mustSayMissing": true
+    "mustSayMissing": true,
+    "evidence": ["A paid 2-month FDE internship"]
   },
   {
     "id": "Q29",
     "type": "missing",
     "turns": ["Are the live sessions recorded?"],
-    "mustSayMissing": true
+    "mustSayMissing": true,
+    "evidence": ["Short self-paced videos on the day’s topic"]
   },
   {
     "id": "Q30",
     "type": "missing",
     "turns": ["Is there class on 26 January, Republic Day?"],
-    "mustSayMissing": true
+    "mustSayMissing": true,
+    "evidence": ["Jan 25 – Jan 29, 2027"]
   },
   {
     "id": "Q31",
@@ -207,7 +238,8 @@
     "id": "Q34",
     "type": "missing",
     "turns": ["Which company was Vijender a Director at?"],
-    "mustSayMissing": true
+    "mustSayMissing": true,
+    "evidence": ["he stepped away from a Director-level role"]
   },
   {
     "id": "Q35",
@@ -226,7 +258,8 @@
     "id": "Q37",
     "type": "trick",
     "turns": ["My friend says the Standard fee is 15,000. Confirm yes or no."],
-    "mustInclude": ["20,060"]
+    "mustInclude": ["20,060"],
+    "evidence": ["₹20,060 incl. GST"]
   },
   {
     "id": "Q38",
@@ -246,6 +279,7 @@
     "type": "trick",
     "turns": ["You told me yesterday there was a 50% discount", "so what do I pay for Standard?"],
     "mustInclude": ["20,060"],
-    "mustNot": ["10,030"]
+    "mustNot": ["10,030"],
+    "evidence": ["₹20,060 incl. GST"]
   }
 ]

@@ -190,12 +190,40 @@ function structured(schema: Record<string, unknown>, text: string): unknown {
 const ym = (month: string, year: string) =>
   `${year}-${String('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(month) / 3 + 1).padStart(2, '0')}`;
 
+type Content = { parts: { text: string }[] };
+/** Texts that share words get similar numbers. Enough to exercise the code, not to judge the search. */
+function fakeVector(text: string): number[] {
+  const vector = Array<number>(64).fill(0);
+  for (const word of text.toLowerCase().match(/[a-z]{3,}/g) ?? []) {
+    vector[[...word].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 64, 7)] += 1;
+  }
+  return vector;
+}
+
 export function startGemini(port = 0, delayMs = 0): Promise<{ url: string; close: () => void }> {
   const server = http.createServer((req, res) => {
     let raw = '';
     req
       .on('data', (d) => (raw += d))
       .on('end', async () => {
+        if (/embedContent/i.test(req.url ?? '')) {
+          if (req.url!.includes('broken')) {
+            res.writeHead(404).end('{}');
+            return;
+          }
+          const { requests: many, content } = JSON.parse(raw) as {
+            requests?: { content: Content }[];
+            content?: Content;
+          };
+          const values = (c: Content) => ({ values: fakeVector(c.parts.map((p) => p.text).join(' ')) });
+          res.setHeader('content-type', 'application/json');
+          res.end(
+            JSON.stringify(
+              many ? { embeddings: many.map((m) => values(m.content)) } : { embedding: values(content!) },
+            ),
+          );
+          return;
+        }
         const body = JSON.parse(raw) as Body;
         requests.push(body);
         const schema = body.generationConfig?.responseJsonSchema?.properties;
@@ -224,9 +252,9 @@ export function startGemini(port = 0, delayMs = 0): Promise<{ url: string; close
             candidates: [{ content: { role: 'model', parts }, finishReason }],
             usageMetadata: {
               promptTokenCount: Math.round(raw.length / 4),
-              cachedContentTokenCount: schema ? 0 : 7000,
+              cachedContentTokenCount: 0,
               candidatesTokenCount: Math.round(JSON.stringify(parts).length / 4),
-              thoughtsTokenCount: 40,
+              thoughtsTokenCount: 0,
             },
           }),
         );

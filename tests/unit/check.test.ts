@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ABSENT, checkClaim, checkUnquoted, isSafeQuestion } from '../../src/agent/check';
-import { documents, planFees } from '../../src/agent/check/document';
+import { documents, planFees } from '../../src/knowledge/document';
 import { safeTopic } from '../../src/agent/fixed-text';
 import fresh from '../fixtures/claims-fresh.json';
 import cases from '../fixtures/claims.json';

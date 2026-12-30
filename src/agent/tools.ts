@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Reply } from '../contracts';
 import type { Spender } from '../costs/budget';
 import { matchSavedResume, searchJobs, type JobsContext, type JobsResult } from '../jobs/match';
+import { asPrompt, findPassages } from '../knowledge/search';
 import { describeJob, type Context } from './context';
 import { savePreference } from './preferences';
 import type { FunctionCall } from './provider';
@@ -24,6 +25,9 @@ const MatchResume = z.object({
     .optional()
     .describe('Only if the person asked for a different role than their resume shows'),
   ...filters,
+});
+const SearchKnowledge = z.object({
+  query: z.string().min(2).max(120).describe('What to look for, in the words a company document would use'),
 });
 const SavePreference = z.object({
   key: z.enum(['city', 'work_mode', 'target_role']),
@@ -54,6 +58,11 @@ const declare = (name: string, description: string, schema: z.ZodType): Function
 });
 export const DECLARATIONS = [
   declare(
+    'search_knowledge',
+    'Look in the Alumnx documents again, when the passages you were given do not answer the question.',
+    SearchKnowledge,
+  ),
+  declare(
     'search_jobs',
     'Search the Alumnx jobs portal for a role or skill. Does not use the resume.',
     SearchJobs,
@@ -77,7 +86,14 @@ export type AgentTurn = {
   onStage: JobsContext['onStage'];
 };
 /** What the tools have done so far for this message. */
-export type ToolState = { jobs?: JobsResult; saved?: Reply['savedPreference']; alsoAsked?: boolean };
+export type ToolState = {
+  /** Passages the model has been given for this message. */
+  shown: Set<string>;
+  lookedAgain?: boolean;
+  jobs?: JobsResult;
+  saved?: Reply['savedPreference'];
+  alsoAsked?: boolean;
+};
 
 /** Runs every call except "reply". A name that is not one of ours, such as post_job, gets an error and nothing else. */
 export async function runTools(calls: FunctionCall[], turn: AgentTurn, state: ToolState) {
@@ -86,7 +102,7 @@ export async function runTools(calls: FunctionCall[], turn: AgentTurn, state: To
   for (const call of calls) {
     if (call.name === 'reply') continue;
     const response = await runTool(call, turn, state);
-    searched ||= 'jobs' in response;
+    searched ||= 'jobs' in response || 'passages' in response;
     responses.push({ functionResponse: { name: call.name, id: call.id, response } });
   }
   return { responses, searched };
@@ -104,6 +120,10 @@ async function runTool(
     const saved = await savePreference(turn, args.data);
     if (saved) state.saved = saved;
     return { saved: !!saved };
+  }
+  if (call.name === 'search_knowledge') {
+    const args = SearchKnowledge.safeParse(call.args);
+    return args.success ? { passages: await lookAgain(args.data.query, turn, state) } : badArguments;
   }
   if (call.name !== 'search_jobs' && call.name !== 'match_resume')
     return { error: 'there is no such function' };
@@ -132,4 +152,13 @@ async function runTool(
     state.jobs = await matchSavedResume({ role, city, mode }, jobsContext);
   }
   return { summary: state.jobs.text, jobs: state.jobs.jobs.map(describeJob) };
+}
+
+/** A second search, for passages the model has not been given yet. */
+export async function lookAgain(query: string, turn: AgentTurn, state: ToolState): Promise<string> {
+  state.lookedAgain = true;
+  const { spender, signal } = turn;
+  const found = await findPassages(query, { exclude: state.shown, spender, signal });
+  found.forEach((passage) => state.shown.add(passage.id));
+  return found.length ? asPrompt(found) : 'Nothing more on this in the documents.';
 }

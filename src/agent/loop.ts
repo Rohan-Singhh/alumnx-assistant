@@ -2,19 +2,23 @@
 // Whatever it decides to say then goes through the source check before anyone sees it.
 import type { Content } from '@google/genai';
 import type { Reply } from '../contracts';
+import { findPassages } from '../knowledge/search';
 import { log } from '../platform/log';
+import { ABSENT } from './check';
 import { latestMessage } from './context';
 import { SYSTEM } from './prompt';
 import { generate } from './provider';
 import { assembleReply, jobsReply } from './reply';
 import { reviewDraft, type Review } from './review';
-import { DECLARATIONS, runTools, type AgentTurn, type ToolState } from './tools';
+import { DECLARATIONS, lookAgain, runTools, type AgentTurn, type ToolState } from './tools';
 
 const MAX_STEPS = 4;
 
 export async function runAgent(turn: AgentTurn): Promise<Reply> {
-  const contents: Content[] = [...turn.context.history, latestMessage(turn.text, turn.context)];
-  const tools: ToolState = {};
+  const { context, spender, signal } = turn;
+  const passages = await findPassages(turn.text, { before: context.previousMessage, spender, signal });
+  const contents: Content[] = [...context.history, latestMessage(turn.text, passages, context)];
+  const tools: ToolState = { shown: new Set(passages.map((passage) => passage.id)) };
   let review: Review | undefined;
   let nudged = false; // asked once more after an answer with no function call
   let corrected = false; // asked once more after failing the source check
@@ -59,6 +63,14 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
       turn.onStage('checking');
       const latest = reviewDraft(reply.args, turn, tools.jobs);
       if (!review || latest.good.length >= review.good.length) review = latest;
+      const gap = corrected || tools.lookedAgain ? undefined : unconfirmedGap(latest);
+      if (gap) {
+        // "I don't have that" is only allowed after a second look, using the model's own words for the topic.
+        const more = await lookAgain(`${gap} ${turn.text}`, turn, tools);
+        responses.push(respondTo(reply, { not_sent: 'Check these passages first, then reply again.', more }));
+        contents.push({ role: 'user', parts: responses });
+        continue;
+      }
       if (!latest.problems.length || corrected) break;
       log('reply_rejected', { turn: turn.turnId, blocks: latest.problems.length });
       corrected = true;
@@ -67,6 +79,12 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
     contents.push({ role: 'user', parts: responses });
   }
   return assembleReply(review, turn, tools);
+}
+
+/** A topic the model says is missing, unless we already know that neither document covers it. */
+function unconfirmedGap({ good }: Review): string | undefined {
+  const missing = good.find((block) => block.source === 'missing' && !ABSENT.test(block.topic));
+  return missing?.source === 'missing' ? missing.topic : undefined;
 }
 
 const FIX =

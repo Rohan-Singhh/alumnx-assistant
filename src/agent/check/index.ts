@@ -1,6 +1,6 @@
 // The gate every reply passes through. The model decides what to say; this decides what gets sent.
 import type { Cite, SourceDoc } from '../../contracts';
-import { around, documents, locate, people, planFees, planIn } from './document';
+import { around, documents, locate, people, planFees, planIn } from '../../knowledge/document';
 import { facts, isEnglish, isNegative, names, sentences, words } from './text';
 
 type Check = { ok: boolean; errors: string[]; cites: Cite[] };

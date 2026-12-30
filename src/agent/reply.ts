@@ -1,6 +1,6 @@
 import type { Block, Outcome, Reply } from '../contracts';
 import type { JobsResult } from '../jobs/match';
-import { kbVersion } from './check/document';
+import { kbVersion } from '../knowledge/document';
 import { missingText } from './fixed-text';
 import type { Review } from './review';
 import type { AgentTurn, ToolState } from './tools';

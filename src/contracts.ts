@@ -19,7 +19,7 @@ export type FileKind = 'pdf' | 'word' | 'sample';
 /** What the person sees while they wait. */
 export type Stage = 'thinking' | 'checking' | 'reading' | 'searching' | 'filtering' | 'comparing';
 /** What each model call was for. Costs are grouped by this. */
-export type CallStage = 'agent' | 'agent_retry' | 'resume_read' | 'job_compare' | 'label';
+export type CallStage = 'search' | 'agent' | 'agent_retry' | 'resume_read' | 'job_compare' | 'label';
 
 export type ErrorCode =
   | 'model_down'

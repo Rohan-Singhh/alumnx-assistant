@@ -3,7 +3,6 @@ process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5544/assistant_test';
 process.env.SESSION_SECRET = 'test-secret';
 process.env.GEMINI_API_KEY = 'test';
-process.env.GEMINI_MODEL = 'gemini-flash-latest';
 const { db } = await import('../src/platform/db');
 export { db };
 export const newVisitor = async () =>

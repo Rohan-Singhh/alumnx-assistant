@@ -17,6 +17,7 @@ export const TOPIC_NAMES: Record<Topic, string> = {
   other: 'Something else',
 };
 export const STEP_NAMES: Record<CallStage, string> = {
+  search: 'Finding the right passages',
   agent: 'Answering',
   agent_retry: 'Second try, after the source check',
   resume_read: 'Reading the resume',

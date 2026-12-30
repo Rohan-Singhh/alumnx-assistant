@@ -35,7 +35,7 @@ const gemini = () =>
     httpOptions: config.geminiBaseUrl ? { baseUrl: config.geminiBaseUrl } : undefined,
   }));
 
-/** One model call, inside the budget. If Google is overloaded or over quota, one try on the backup model. */
+/** One model call, inside the budget. If Google is overloaded or over quota, it gets one more try. */
 export async function generate(request: Request, spender: Spender): Promise<Answer> {
   try {
     return await call(config.model, request, spender);
@@ -43,7 +43,7 @@ export async function generate(request: Request, spender: Spender): Promise<Answ
     if (request.signal?.aborted || !isTemporary(error)) throw asAppError(error);
     log('model_retry', { stage: request.stage, error: errorTag(error) });
     try {
-      return await call(config.backupModel ?? config.model, request, spender);
+      return await call(config.model, request, spender);
     } catch (again) {
       log('model_failed', { stage: request.stage, error: errorTag(again) });
       throw asAppError(again);
@@ -68,7 +68,7 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
           systemInstruction: r.system,
           maxOutputTokens: r.maxOutput,
           abortSignal: signal,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           ...(r.tools && {
             tools: [{ functionDeclarations: r.tools.declarations }],
             toolConfig: {
@@ -108,6 +108,26 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
         thinking: usage?.thoughtsTokenCount ?? 0,
       },
     };
+  });
+}
+
+/** The meaning of a text, as a list of numbers. */
+export async function embed(text: string, spender: Spender, signal?: AbortSignal): Promise<number[]> {
+  const model = config.embeddingModel;
+  const tokens = Math.ceil(text.length / 4); // this endpoint does not report usage
+  return withBudget({ ...spender, stage: 'search', model, maxInput: tokens, maxOutput: 0 }, async () => {
+    const timeout = AbortSignal.timeout(5000);
+    const response = await gemini().models.embedContent({
+      model,
+      contents: text,
+      config: {
+        outputDimensionality: 768,
+        abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      },
+    });
+    const vector = response.embeddings?.[0]?.values;
+    if (!vector?.length) throw new AppError('model_down', 'no embedding came back');
+    return { value: vector, usage: { input: tokens, cached: 0, output: 0, thinking: 0 } };
   });
 }
 

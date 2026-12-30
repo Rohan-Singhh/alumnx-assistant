@@ -3,27 +3,26 @@
 type Price = { id: string; models: RegExp; from: string; input: number; cached: number; output: number };
 
 /**
- * Newest first, because prices change on a date. These came from search results on 29 Dec 2026,
- * not from Google's pricing page, so check them there before relying on the totals.
+ * Newest first, so a price change is one new line with its date. These came from several price trackers on
+ * 30 Dec 2026, not from Google's own page, so check them there before relying on the totals.
  */
 const PRICES: Price[] = [
   {
-    id: 'flash-2027-01',
-    models: /^gemini-(flash-latest|3\.[678]-flash)$/,
-    from: '2027-01-01',
-    input: 1500,
-    cached: 150,
-    output: 7500,
+    id: '3.1-flash-lite',
+    models: /^gemini-3\.1-flash-lite/,
+    from: '2026-01-01',
+    input: 250,
+    cached: 25,
+    output: 1500,
   },
   {
-    id: 'flash-2026-12',
-    models: /^gemini-(flash-latest|3\.[678]-flash)$/,
+    id: 'embedding-2',
+    models: /^gemini-embedding-2/,
     from: '2026-01-01',
-    input: 750,
-    cached: 75,
-    output: 3750,
+    input: 200,
+    cached: 200,
+    output: 0,
   },
-  { id: 'lite-2026', models: /flash-lite/, from: '2026-01-01', input: 300, cached: 30, output: 2500 },
 ];
 /** Used when a model has no price here. High on purpose, so an unknown model cannot slip under the cap. */
 const UNKNOWN: Price = {
@@ -41,5 +40,11 @@ export const priceFor = (model: string, day: string): Price =>
 export type Usage = { input: number; cached: number; output: number; thinking: number };
 
 /** `input` includes the cached tokens. Thinking is billed as output. */
-export const costOf = (price: Price, u: Usage): number =>
-  (u.input - u.cached) * price.input + u.cached * price.cached + (u.output + u.thinking) * price.output;
+export function costOf(price: Price, usage: Usage): number {
+  const cached = Math.min(usage.cached, usage.input);
+  return (
+    (usage.input - cached) * price.input +
+    cached * price.cached +
+    (usage.output + usage.thinking) * price.output
+  );
+}

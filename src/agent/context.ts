@@ -1,5 +1,7 @@
 import type { Content } from '@google/genai';
 import type { JobCard, Profile, WorkMode } from '../contracts';
+import type { Chunk } from '../knowledge/chunks';
+import { asPrompt } from '../knowledge/search';
 import { db } from '../platform/db';
 
 export type Context = {
@@ -8,6 +10,8 @@ export type Context = {
   /** The person's own words, here and in their last three chats. */
   said: string;
   earlier: string[];
+  /** What they asked just before, so "and the other plan?" can be searched. */
+  previousMessage: string;
   shownJobs: JobCard[];
   nextRef: number;
 };
@@ -54,6 +58,7 @@ export async function loadContext(
     profile,
     shownJobs,
     earlier: before,
+    previousMessage: past.at(-1)?.user_text ?? '',
     nextRef: Math.max(0, ...shownJobs.map((j) => Number(j.ref.slice(1)))) + 1,
     said: [...before, ...past.map((t) => t.user_text)].join('\n'),
     history: past.flatMap((t) => [
@@ -63,8 +68,8 @@ export async function loadContext(
   };
 }
 
-/** What changes with every message goes last, after the part Gemini can cache. */
-export function latestMessage(text: string, c: Context): Content {
+/** The newest message, with the passages found for it and what we know about the person. */
+export function latestMessage(text: string, passages: Chunk[], c: Context): Content {
   const known = {
     today: new Date().toLocaleDateString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -79,7 +84,13 @@ export function latestMessage(text: string, c: Context): Content {
   return {
     role: 'user',
     parts: [
-      { text: `<about_this_person>${JSON.stringify(known)}</about_this_person>\n<message>${text}</message>` },
+      {
+        text: [
+          `<passages>\n${asPrompt(passages)}\n</passages>`,
+          `<about_this_person>${JSON.stringify(known)}</about_this_person>`,
+          `<message>${text}</message>`,
+        ].join('\n'),
+      },
     ],
   };
 }

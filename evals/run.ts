@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Reply, StreamEvent, Turn } from '../src/contracts';
-import { kbVersion } from '../src/agent/check/document';
+import { kbVersion } from '../src/knowledge/document';
 
 type Question = {
   id: string;

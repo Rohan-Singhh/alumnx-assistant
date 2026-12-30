@@ -1,4 +1,4 @@
-import { documents, kbVersion } from '@/src/agent/check/document';
+import { documents, kbVersion } from '@/src/knowledge/document';
 import { json, notFound } from '@/src/platform/http';
 
 /** One section of an Alumnx document, so a person can read the words around a quote. */

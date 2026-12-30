@@ -1,0 +1,205 @@
+[
+  {
+    "q": "where are u guys located? want to visit once before paying",
+    "needs": ["5th Floor, CS Coworking Spaces, Whitefields, Kondapur, Hyderabad"]
+  },
+  {
+    "q": "can you come to our company and train our dev team?",
+    "needs": ["Onsite in Hyderabad or online, with custom workshops"]
+  },
+  {
+    "q": "I'm a recruiter, can I put up an opening on your site",
+    "needs": ["with a Post a Job flow for recruiters"]
+  },
+  {
+    "q": "why was this company even started, there are 100 other bootcamps",
+    "needs": ["executive seminars that left people with frameworks and buzzwords"]
+  },
+  {
+    "q": "do you have any reading material i can go through for free first",
+    "needs": ["Practical guides on generative AI, agents, RAG"]
+  },
+  {
+    "q": "did u do anything for business owners recently? like a short session",
+    "needs": ["4-hour AI workshop for entrepreneurs and business leaders"]
+  },
+  {
+    "q": "what did the founder study",
+    "needs": ["B.Tech from IIT Guwahati and an MBA from Symbiosis"]
+  },
+  {
+    "q": "has the teacher actually worked in big companies or only teaching",
+    "needs": ["leading Engineering and Data Science at high-growth product companies"]
+  },
+  {
+    "q": "sir ne apni job kab chhodi thi ye start karne ke liye?",
+    "needs": ["In 2024 he stepped away from a Director-level role"]
+  },
+  {
+    "q": "who takes the evening classes, some junior trainer or the founder himself?",
+    "needs": ["weekday evening sessions in the Accelerator are live with Vijender"]
+  },
+  {
+    "q": "total kitna paisa lagega basic wale plan ka, tax milake?",
+    "needs": ["₹20,060 incl. GST"]
+  },
+  {
+    "q": "how much extra do i pay if i want help getting placed too",
+    "needs": ["₹25,000 incl. GST"]
+  },
+  {
+    "q": "i have never touched AI, only java backend for 3 yrs. can i join",
+    "needs": ["No prior AI experience is needed"]
+  },
+  {
+    "q": "when does the next batch begin and end",
+    "needs": ["18 Jan to 26 Feb 2027"]
+  },
+  {
+    "q": "I'm in office till 7. what time are the live classes",
+    "needs": ["9 to 10 PM IST"]
+  },
+  {
+    "q": "weekend pe bhi class hoti hai kya? kitne baje",
+    "needs": ["Saturday, 11 AM to 4 PM IST"]
+  },
+  {
+    "q": "if my code is stuck in the middle of the day is there someone to help",
+    "needs": ["TA support for doubts and debugging"]
+  },
+  {
+    "q": "realistically how many hrs daily do i need to keep aside",
+    "needs": ["about 4 to 5 hours per weekday"]
+  },
+  {
+    "q": "whats the big final project we make",
+    "needs": ["an AI agent with computer vision, over the six Saturdays"]
+  },
+  {
+    "q": "on which date do we present our final project",
+    "needs": ["Demo day is Saturday 27 Feb 2027"]
+  },
+  {
+    "q": "do you teach crewai or only langgraph",
+    "needs": ["Build Agents using CrewAI, Google ADK and Agno"]
+  },
+  {
+    "q": "which week covers vector db and embeddings, and what dates",
+    "needs": ["Vector Embeddings in RAG | Vector Databases", "Feb 8 – Feb 12, 2027"]
+  },
+  {
+    "q": "will i learn to make my own mcp server that runs in the cloud",
+    "needs": ["Build and deploy a remote MCP Server"]
+  },
+  {
+    "q": "will i get a certifcate at the end",
+    "needs": ["Saturday sessions and the AI agent project, with certificate"]
+  },
+  {
+    "q": "beta ko course ke baad naukri pakki milegi na?",
+    "needs": ["We do not guarantee a job"]
+  },
+  {
+    "q": "does the cheaper plan have mock intervews",
+    "needs": ["Placement training and mock interviews"]
+  },
+  {
+    "q": "I head a business unit of 200 people, not technical at all. will the 1:1 thing make sense for me",
+    "needs": ["Everything is explained in business language"]
+  },
+  {
+    "q": "how many people do you take in the executive mentorship",
+    "needs": ["5 leaders per cohort"]
+  },
+  {
+    "q": "for the 1.25 lakh program, how long can i keep messaging for help after",
+    "needs": ["Priority support over WhatsApp and email for 6 months"]
+  },
+  {
+    "q": "can the mentorship help me meet investors or other founders",
+    "needs": ["Warm referrals and introductions to CXOs, founders and investors"]
+  },
+  {
+    "q": "who gets recommended by vijender sir after finishing the course",
+    "needs": ["top 10 graduates of each cohort receive a personal referral"]
+  },
+  {
+    "q": "youtube pe sab free hai, aapme alag kya hai?",
+    "needs": ["Participants build and deploy a working project each week"]
+  },
+  {
+    "q": "ml engineer vs data scientist, whats the diff",
+    "needs": [
+      "Trains, optimises and deploys machine learning models at scale",
+      "Analyses data, builds statistical and predictive models"
+    ]
+  },
+  {
+    "q": "i'm a backend dev with weak maths. which AI job should i target",
+    "needs": ["roles lean more on mathematics and data"]
+  },
+  {
+    "q": "what does a forward deployed engineer actually do all day",
+    "needs": ["works directly with a customer or business team to build"]
+  },
+  {
+    "q": "मैं कॉलेज में हूँ, अभी मुझे किस चीज़ पर ध्यान देना चाहिए?",
+    "needs": ["Strong programming and fundamentals, one or two deployed projects"]
+  },
+  {
+    "q": "should i fine tune a model or do rag for my company docs",
+    "needs": ["Most business problems start with RAG"]
+  },
+  {
+    "q": "job ke saath padhai kaise manage karu, roz kitna time dena chahiye",
+    "needs": ["Even 60 to 90 focused minutes a day compounds"]
+  },
+  {
+    "q": "how many projects should i put on my github to impress",
+    "needs": ["Two or three solid projects, each with a README"]
+  },
+  {
+    "q": "what kind of questions do they ask about my projects in AI interviews",
+    "needs": ["Why this model, why this chunk size"]
+  },
+  {
+    "q": "I keep watching courses but never finish anything lol. is that bad",
+    "needs": ["Watching many courses without building anything of your own"]
+  },
+  {
+    "q": "have you built anything for hospitals or vets",
+    "needs": ["helps pet owners and connects them to a real person"]
+  },
+  {
+    "q": "your stock bot, can i use it to invest my money?",
+    "needs": ["research and education project and not investment advice"]
+  },
+  {
+    "q": "any work with factories or manufacturing?",
+    "needs": ["A vision system on a conveyor belt for a capacitor"]
+  },
+  {
+    "q": "does your farm drone run on battery only",
+    "needs": ["solar-powered design for longer flight time"]
+  },
+  {
+    "q": "did anyone get placed while still in college? what package",
+    "needs": ["Placed at Tradl with 7.2 LPA while I was still"]
+  },
+  {
+    "q": "kya hackathon me team bana ke participate kar sakte hai?",
+    "needs": ["A free, solo challenge from Alumnx AI Labs"]
+  },
+  {
+    "q": "last date and time to submit the challenge?",
+    "needs": ["3 Jan 2027", "submission deadline, 23:59:59 IST"]
+  },
+  {
+    "q": "प्रतियोगिता जीतने पर क्या मिलेगा?",
+    "needs": ["paid 2-month FDE internship", "personal referral from Vijender"]
+  },
+  {
+    "q": "my repo is private, is that ok for the talent hunt or do i have to open it",
+    "needs": ["Public, or add us as a collaborator if private"]
+  }
+]
