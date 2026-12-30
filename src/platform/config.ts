@@ -3,7 +3,13 @@ const usd = (value: string | undefined, fallback: number) => Math.round(Number(v
 
 export const config = {
   get databaseUrl() {
-    return required('DATABASE_URL');
+    // Vercel's storage page may add its own prefix to the name.
+    return (
+      process.env.DATABASE_URL ||
+      process.env.STORAGE_DATABASE_URL ||
+      process.env.POSTGRES_URL ||
+      required('DATABASE_URL')
+    );
   },
   get sessionSecret() {
     return required('SESSION_SECRET');

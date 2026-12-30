@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 
-const { DATABASE_URL, VERCEL_ENV } = process.env;
+const { VERCEL_ENV } = process.env;
+const DATABASE_URL = process.env.DATABASE_URL || process.env.STORAGE_DATABASE_URL || process.env.POSTGRES_URL; // as in config.ts
 if (!DATABASE_URL) {
   console.log('DATABASE_URL is not set, so no migrations were run');
   process.exit(0);
