@@ -91,35 +91,27 @@ function session(url: string): Promise<Session> {
 export type Found = { jobs: Job[]; fetchedAt: Date; isSavedCopy: boolean };
 
 export const searchByKeyword = (keyword: string) =>
-  search('search_jobs_by_keyword', keyword.trim().toLowerCase(), null);
-export const searchByResume = (resumeText: string, visitorId: string) =>
-  search('search_jobs_by_resume', resumeText, visitorId);
+  search('search_jobs_by_keyword', keyword.trim().toLowerCase());
+export const searchByResume = (summary: string) => search('search_jobs_by_resume', summary);
 
-/**
- * A result is reused for ten minutes. If the portal fails, one up to 48 hours old is used instead.
- * Null means there is nothing to show.
- */
-async function search(tool: SearchTool, text: string, visitorId: string | null): Promise<Found | null> {
-  const key = createHash('sha256')
-    .update(`${tool}\n${visitorId ?? ''}\n${text}`)
-    .digest('hex');
-  const {
-    rows: [saved],
-  } = await db().query(
-    `select jobs, fetched_at, fetched_at > now() - interval '10 minutes' as fresh from portal_cache where key = $1 and fetched_at > now() - interval '48 hours'`,
+/** An answer is reused for an hour. If the portal fails, one up to two days old is used. Null means there is nothing. */
+async function search(tool: SearchTool, text: string): Promise<Found | null> {
+  const key = createHash('sha256').update(`${tool}\n${text}`).digest('hex');
+  const { rows } = await db().query(
+    `select jobs, fetched_at, fetched_at > now() - interval '1 hour' as is_fresh
+     from portal_cache where key = $1 and fetched_at > now() - interval '2 days'`,
     [key],
   );
-  if (saved?.fresh) return { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: false };
+  const [saved] = rows;
+  if (saved?.is_fresh) return { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: false };
 
   const jobs = await ask(tool, text);
-  if (jobs) {
-    await db().query(
-      `insert into portal_cache (key, visitor_id, jobs) values ($1, $2, $3) on conflict (key) do update set jobs = excluded.jobs, fetched_at = now()`,
-      [key, visitorId, JSON.stringify(jobs)],
-    );
-    return { jobs, fetchedAt: new Date(), isSavedCopy: false };
-  }
-  return saved ? { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: true } : null;
+  if (!jobs) return saved ? { jobs: saved.jobs, fetchedAt: saved.fetched_at, isSavedCopy: true } : null;
+  await db().query(
+    `insert into portal_cache (key, jobs) values ($1, $2) on conflict (key) do update set jobs = excluded.jobs, fetched_at = now()`,
+    [key, JSON.stringify(jobs)],
+  );
+  return { jobs, fetchedAt: new Date(), isSavedCopy: false };
 }
 
 /** The portal's jobs, or null if it did not give a usable answer. Errors can contain the private link, so only their type is logged. */

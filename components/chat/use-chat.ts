@@ -39,6 +39,13 @@ export function useChat() {
     [],
   );
 
+  /** Two waits can end with the same reply, so it takes the place of any earlier copy. */
+  const showReply = useCallback((turn: Turn) => {
+    setPending(undefined);
+    setTurns((list) => [...list.filter((t) => t.clientMessageId !== turn.clientMessageId), turn]);
+    setNewReplyId(turn.id);
+  }, []);
+
   const deliver = useCallback(
     async (message: Outgoing) => {
       const update = (change: Partial<Pending>) =>
@@ -58,36 +65,35 @@ export function useChat() {
       void refreshList();
       if (openId.current !== message.conversationId) return; // they moved on; the reply is saved
       if ('error' in result) return update({ error: result.error });
-      setPending(undefined);
-      setTurns((list) => [...list.filter((t) => t.clientMessageId !== message.clientMessageId), result.turn]);
-      setNewReplyId(result.turn.id);
+      showReply(result.turn);
     },
-    [refreshList],
+    [refreshList, showReply],
   );
 
   /** For a reply that was still being written when the page was reloaded or the chat was opened again. */
-  const waitFor = useCallback(async (turn: Turn, conversationId: string) => {
-    const { id, clientMessageId, user, createdAt } = turn;
-    setPending({
-      conversationId,
-      clientMessageId,
-      text: user.text,
-      kind: user.file,
-      at: createdAt,
-      stage: 'thinking',
-      slow: true,
-    });
-    let latest = turn;
-    while (latest.status === 'running') {
-      await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS));
+  const waitFor = useCallback(
+    async (turn: Turn, conversationId: string) => {
+      const { id, clientMessageId, user, createdAt } = turn;
+      setPending({
+        conversationId,
+        clientMessageId,
+        text: user.text,
+        kind: user.file,
+        at: createdAt,
+        stage: 'thinking',
+        slow: true,
+      });
+      let latest = turn;
+      while (latest.status === 'running') {
+        await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS));
+        if (openId.current !== conversationId) return;
+        latest = await getJson<Turn>(`/api/turns/${id}`).catch(() => latest);
+      }
       if (openId.current !== conversationId) return;
-      latest = await getJson<Turn>(`/api/turns/${id}`).catch(() => latest);
-    }
-    if (openId.current !== conversationId) return;
-    setPending(undefined);
-    setTurns((list) => [...list, latest]);
-    setNewReplyId(id);
-  }, []);
+      showReply(latest);
+    },
+    [showReply],
+  );
 
   const open = useCallback(
     async (id: string) => {

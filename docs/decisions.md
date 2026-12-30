@@ -26,9 +26,15 @@ The assistant's refusals and greetings are written in code. They have nothing to
 
 The steps are the same every time, so there is nothing to decide. The score is 50 for skills, 25 for level, 15 for role and 10 for city. Those weights are a judgement, not something I measured. If a post lists fewer than two skills, no score is shown, because it would be a guess.
 
-### Postgres for everything
+### One database and nothing else
 
-Chats, costs, the spending cap and the background queue are all in one database. A separate queue would handle more load, but this doesn't have that load.
+My first version had fourteen tables. It had a job queue with leases, a separate budget table with a cleanup task, and a second copy of the job results. All of it worked, and none of it was needed at this size.
+
+- **Background labels.** A turn that still needs a label is found by its own columns. If a server dies halfway, the turn is simply due again two minutes later.
+- **Spending cap.** Every model call is a row that holds its worst case until the real cost is known. The cap is the sum of today's rows.
+- **Follow-ups like "only remote ones".** The portal's answers are kept for an hour, so the same searches come back without asking again.
+
+What I gave up: labels run one at a time, and the cap adds up a day's rows on every call. Both are fine for thousands of messages a day. Beyond that I would bring back a queue and a running total.
 
 ### The two documents disagree
 
@@ -36,7 +42,7 @@ The Knowledge Base says the hunt started on 28 December and interns are announce
 
 ## Privacy
 
-- A resume is read once and not stored. Phone numbers and emails are taken out, where they can be found, before Gemini or the portal sees the text. A file that isn't a resume never reaches the portal.
+- A resume is read once and not stored. Phone numbers and emails are taken out, where they can be found, before Gemini sees the text. The portal never gets the resume, only job titles, skills and years.
 - The portal also has a `post_job` tool that publishes a real listing. It isn't offered to the model, and every outgoing request is checked for it as well.
 - "Delete my data" removes chats, ratings and the profile. The cost of each call is kept, without a link to anyone.
 - Logs hold IDs, times and error codes, not messages.

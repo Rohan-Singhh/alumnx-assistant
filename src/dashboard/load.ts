@@ -22,34 +22,33 @@ const SINCE = {
  */
 export async function loadDashboard(range: Dashboard['range'], visitorId: string | null): Promise<Dashboard> {
   const since = SINCE[range];
+  const inRange = `created_at >= ${since}`;
   const [counts, topics, human, ai, agreement, cost, daily, missing, conversations] = await Promise.all([
     loadCounts(since),
-    select<{ topic: Topic; n: number }>(`
-      select l.topic, count(*)::int as n
-      from ai_label l join turn t on t.id = l.turn_id
-      where t.created_at >= ${since} group by 1`),
-    select<{ mood: Mood; n: number }>(`
-      select r.value as mood, count(*)::int as n
-      from rating r join turn t on t.id = r.turn_id
-      where t.created_at >= ${since} group by 1`),
+    select<{ topic: Topic; n: number }>(
+      `select ai_topic as topic, count(*)::int as n from turn where ${inRange} and ai_topic is not null group by 1`,
+    ),
+    select<{ mood: Mood; n: number }>(
+      `select rating as mood, count(*)::int as n from turn where ${inRange} and rating is not null group by 1`,
+    ),
     // Only replies nobody rated, so the human and AI groups never overlap.
-    select<{ mood: Mood; n: number }>(`
-      select l.sentiment as mood, count(*)::int as n
-      from ai_label l join turn t on t.id = l.turn_id left join rating r on r.turn_id = t.id
-      where t.created_at >= ${since} and r.turn_id is null group by 1`),
-    select<Dashboard['agreement']>(`
-      select count(*) filter (where r.value = l.sentiment)::int as same, count(*)::int as "both"
-      from rating r join ai_label l using (turn_id) join turn t on t.id = r.turn_id
-      where t.created_at >= ${since}`),
-    select<Dashboard['cost'][number]>(`
-      select stage, count(*)::int as calls, ${TOKENS_IN} as input, ${TOKENS_OUT} as output, ${COST} as nano
-      from model_call where created_at >= ${since} group by 1 order by nano desc`),
-    select<Dashboard['daily'][number]>(`
-      select to_char(created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day,
-        ${TOKENS_IN} + ${TOKENS_OUT} as tokens, ${COST} as nano
-      from model_call where created_at >= ${since} group by 1 order by 1 desc limit 14`),
-    select<{ topic: string }>(`
-      select unnest(missing_topics) as topic from turn where created_at >= ${since}`),
+    select<{ mood: Mood; n: number }>(
+      `select ai_mood as mood, count(*)::int as n from turn where ${inRange} and ai_mood is not null and rating is null group by 1`,
+    ),
+    select<Dashboard['agreement']>(
+      `select count(*) filter (where rating = ai_mood)::int as same, count(*)::int as "both"
+       from turn where ${inRange} and rating is not null and ai_mood is not null`,
+    ),
+    select<Dashboard['cost'][number]>(
+      `select stage, count(*)::int as calls, ${TOKENS_IN} as input, ${TOKENS_OUT} as output, ${COST} as nano
+       from model_call where ${inRange} group by 1 order by nano desc`,
+    ),
+    select<Dashboard['daily'][number]>(
+      `select to_char(created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day,
+         ${TOKENS_IN} + ${TOKENS_OUT} as tokens, ${COST} as nano
+       from model_call where ${inRange} group by 1 order by 1 desc limit 14`,
+    ),
+    select<{ topic: string }>(`select unnest(missing_topics) as topic from turn where ${inRange}`),
     loadConversations(since, visitorId),
   ]);
   return {
@@ -80,24 +79,29 @@ const moodCount = (rows: { mood: Mood; n: number }[]): MoodCount => {
 };
 
 async function loadCounts(since: string) {
-  const [row] = await select<Record<string, number>>(`
-    select
-      (select count(*) from conversation where last_message_at >= ${since} and origin = 'visitor') as visitors,
-      (select count(*) from conversation where last_message_at >= ${since} and origin = 'test') as tests,
-      (select count(*) from turn where created_at >= ${since} and status = 'done') as questions,
-      (select count(*) from label_job j join turn t on t.id = j.turn_id
-        where t.created_at >= ${since} and j.status in ('queued', 'running')) as waiting,
-      (select count(*) from label_job j join turn t on t.id = j.turn_id
-        where t.created_at >= ${since} and j.status = 'dead') as failed,
-      (select count(*) from job_card j join turn t on t.id = j.turn_id where t.created_at >= ${since}) as shown,
-      (select count(opened_at) from job_card j join turn t on t.id = j.turn_id where t.created_at >= ${since}) as opened`);
+  const [[chats], [turns], [jobs]] = await Promise.all([
+    select<{ visitor: number; test: number }>(
+      `select count(*) filter (where not is_test) as visitor, count(*) filter (where is_test) as test
+       from conversation where last_message_at >= ${since}`,
+    ),
+    select<{ questions: number; waiting: number; failed: number }>(
+      `select count(*) as questions,
+         count(*) filter (where labelled_at is null and label_tries < 3) as waiting,
+         count(*) filter (where labelled_at is null and label_tries >= 3) as failed
+       from turn where created_at >= ${since} and status = 'done'`,
+    ),
+    select<{ shown: number; opened: number }>(
+      `select count(*) as shown, count(opened_at) as opened
+       from job_card j join turn t on t.id = j.turn_id where t.created_at >= ${since}`,
+    ),
+  ]);
   return {
-    chats: { visitor: row.visitors, test: row.tests },
-    questions: row.questions,
-    labelsWaiting: row.waiting,
-    notLabelled: row.failed,
-    jobsShown: row.shown,
-    jobsOpened: row.opened,
+    chats,
+    questions: turns.questions,
+    labelsWaiting: turns.waiting,
+    notLabelled: turns.failed,
+    jobsShown: jobs.shown,
+    jobsOpened: jobs.opened,
   };
 }
 
@@ -118,21 +122,18 @@ type ConversationRow = {
 
 async function loadConversations(since: string, visitorId: string | null): Promise<DashboardChat[]> {
   const rows = await select<ConversationRow>(
-    `select c.id, c.visitor_id = $1 as is_mine, c.origin = 'test' as is_test, c.title, c.last_message_at as at,
-       (select count(*)::int from turn t where t.conversation_id = c.id) as turns,
-       -- what most of its questions were about
-       (select l.topic from ai_label l join turn t on t.id = l.turn_id
-         where t.conversation_id = c.id group by 1 order by count(*) desc limit 1) as topic,
-       -- the latest rating
-       (select r.value from rating r join turn t on t.id = r.turn_id
-         where t.conversation_id = c.id order by r.updated_at desc limit 1) as human,
-       -- the latest AI label, preferring one that saw how the person reacted
-       (select l.sentiment from ai_label l join turn t on t.id = l.turn_id
-         where t.conversation_id = c.id order by (l.evidence = 'next_message') desc, t.created_at desc limit 1) as ai,
-       m.input, m.output, m.nano
+    `select c.id, c.visitor_id = $1 as is_mine, c.is_test, c.title, c.last_message_at as at,
+       t.turns, t.topic, t.human, t.ai, m.input, m.output, m.nano
      from conversation c
-     cross join lateral (select ${TOKENS_IN} as input, ${TOKENS_OUT} as output, ${COST} as nano
-       from model_call where conversation_id = c.id) m
+     cross join lateral (
+       select count(*)::int as turns,
+         mode() within group (order by ai_topic) as topic,
+         (array_agg(rating order by created_at desc) filter (where rating is not null))[1] as human,
+         -- the latest guess, preferring one that saw how the person reacted
+         (array_agg(ai_mood order by ai_saw_reaction desc, created_at desc) filter (where ai_mood is not null))[1] as ai
+       from turn where conversation_id = c.id) t
+     cross join lateral (
+       select ${TOKENS_IN} as input, ${TOKENS_OUT} as output, ${COST} as nano from model_call where conversation_id = c.id) m
      where c.last_message_at >= ${since} order by c.last_message_at desc limit 40`,
     [visitorId],
   );

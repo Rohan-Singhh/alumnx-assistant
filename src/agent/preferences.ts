@@ -10,11 +10,7 @@ export async function savePreference(turn: AgentTurn, wanted: Preference): Promi
   const said = `${turn.context.said}\n${turn.text}`;
   const value = heard(wanted, said);
   if (!value) return null;
-  await db().query(
-    `insert into profile (visitor_id, ${wanted.key}) values ($1, $2)
-     on conflict (visitor_id) do update set ${wanted.key} = excluded.${wanted.key}, updated_at = now()`,
-    [turn.visitorId, value],
-  );
+  await db().query(`update visitor set ${wanted.key} = $2 where id = $1`, [turn.visitorId, value]);
   const { profile } = turn.context; // the rest of this message should already use it
   if (wanted.key === 'city') profile.city = value;
   if (wanted.key === 'work_mode') profile.workMode = value as Profile['workMode'];

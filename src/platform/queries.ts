@@ -12,12 +12,12 @@ import { db } from './db';
 import { isRetryable } from './errors';
 
 const TURN = `
-  select t.id, t.client_message_id, t.status, t.created_at, t.user_text, t.user_file, t.reply, t.error_code, t.lease_until < now() as stale, r.value as rating,
-    coalesce((select sum(cost) from model_call m where m.turn_id = t.id), 0)::bigint as cost
-  from turn t join conversation c on c.id = t.conversation_id left join rating r on r.turn_id = t.id`;
+  select t.*, t.runs_until < now() as is_late,
+    (select coalesce(sum(cost), 0)::bigint from model_call where turn_id = t.id) as cost
+  from turn t join conversation c on c.id = t.conversation_id`;
 
 function toTurn(r: Record<string, never> & { [k: string]: unknown }): Turn {
-  const stale = r.status === 'running' && r.stale;
+  const stale = r.status === 'running' && r.is_late;
   const code = (stale ? 'deadline' : (r.error_code as ErrorCode | null)) ?? 'internal';
   const failed = r.status === 'failed' || stale;
   return {
@@ -78,7 +78,7 @@ export async function getCost(turnId: string, visitorId: string): Promise<CostDe
   const [calls, total] = await Promise.all([
     db().query(
       `select stage, model, input_tokens, cached_tokens, output_tokens, thinking_tokens, cost, latency_ms from model_call
-      where turn_id = $1 and status <> 'reserved' order by created_at`,
+      where turn_id = $1 and cost is not null order by created_at`,
       [turnId],
     ),
     db().query(
@@ -90,12 +90,12 @@ export async function getCost(turnId: string, visitorId: string): Promise<CostDe
   const list: CallCost[] = calls.rows.map((r) => ({
     stage: r.stage as CallStage,
     model: r.model,
-    input: r.input_tokens ?? 0,
-    cached: r.cached_tokens ?? 0,
-    output: r.output_tokens ?? 0,
-    thinking: r.thinking_tokens ?? 0,
-    costNano: r.cost ?? 0,
-    ms: r.latency_ms ?? 0,
+    input: r.input_tokens,
+    cached: r.cached_tokens,
+    output: r.output_tokens,
+    thinking: r.thinking_tokens,
+    costNano: r.cost,
+    ms: r.latency_ms,
   }));
   return {
     calls: list,
@@ -107,17 +107,11 @@ export async function getCost(turnId: string, visitorId: string): Promise<CostDe
 
 export async function setRating(turnId: string, visitorId: string, value: Mood | null): Promise<boolean> {
   const { rowCount } = await db().query(
-    `select 1 from turn t join conversation c on c.id = t.conversation_id where t.id = $1 and c.visitor_id = $2 and t.status = 'done'`,
-    [turnId, visitorId],
+    `update turn set rating = $3 where id = $1 and status = 'done'
+       and conversation_id in (select id from conversation where visitor_id = $2)`,
+    [turnId, visitorId, value],
   );
-  if (!rowCount) return false;
-  if (value === null) await db().query('delete from rating where turn_id = $1', [turnId]);
-  else
-    await db().query(
-      'insert into rating (turn_id, value) values ($1, $2) on conflict (turn_id) do update set value = excluded.value, updated_at = now()',
-      [turnId, value],
-    );
-  return true;
+  return rowCount === 1;
 }
 /** Records that a person opened a job, and gives back its link. */
 export async function openJob(cardId: string, visitorId: string): Promise<string | null> {

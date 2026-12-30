@@ -179,12 +179,11 @@ function structured(schema: Record<string, unknown>, text: string): unknown {
         : /hunt/i.test(t.person)
           ? 'talent_hunt'
           : 'other',
-    sentiment: /thank|great|perfect/i.test(next)
+    mood: /thank|great|perfect/i.test(next)
       ? 'happy'
       : /wrong|not what|useless/i.test(next)
         ? 'not_happy'
         : 'neutral',
-    reason: next ? 'Judged by their next message' : 'No reaction yet',
   };
 }
 const ym = (month: string, year: string) =>

@@ -8,7 +8,7 @@ import { SAMPLE_RESUME } from '../../src/jobs/sample';
 import { runTurn } from '../../src/platform/run-turn';
 import { getTurn } from '../../src/platform/queries';
 import { claimTurn } from '../../src/platform/turns';
-import { processLabels } from '../../src/labels/process';
+import { labelDueTurns } from '../../src/labels/process';
 import { loadDashboard } from '../../src/dashboard/load';
 
 let stop: (() => void)[] = [];
@@ -44,7 +44,7 @@ async function send(text: string, resumeText?: string) {
   });
   if (claim.state !== 'run') throw new Error(claim.state);
   const result = await runTurn({
-    lease: claim.lease,
+    run: claim.run,
     visitorId,
     conversationId,
     text,
@@ -52,7 +52,7 @@ async function send(text: string, resumeText?: string) {
     pool: 'public',
     onStage: () => {},
   });
-  const turn = (await getTurn(claim.lease.turnId, visitorId))!;
+  const turn = (await getTurn(claim.run.turnId, visitorId))!;
   return { result, turn, reply: turn.reply as Reply };
 }
 const call = (name: string, args: unknown) => ({ functionCall: { name, args } });
@@ -143,7 +143,7 @@ test('a preference the person never stated is not saved', async () => {
   gemini.script.push([call('save_preference', { key: 'city', value: 'Mumbai' }), ...say(TRUE_FEE)]);
   const { reply } = await send('What does Standard cost?');
   expect(reply.savedPreference).toBeUndefined();
-  expect((await db().query('select 1 from profile')).rowCount).toBe(0);
+  expect((await db().query('select 1 from visitor where city is not null')).rowCount).toBe(0);
 });
 test('asking for post_job, or any unknown function, does nothing', async () => {
   gemini.script.push(
@@ -197,6 +197,7 @@ test('a resume gives ranked jobs, and never one abroad or far too senior', async
   expect(totals).toEqual([...totals].sort((a, b) => b - a));
   expect(portal.calls).not.toContain('POST_JOB');
   expect(portal.calls.find((c) => c.startsWith('resume:'))).not.toMatch(/@|\d{10}/);
+  expect(portal.calls.join()).not.toContain('Lotus Freight'); // an employer named in the resume
 });
 test('"only remote ones" reuses the saved search, in the same chat and in a new one', async () => {
   await send('', SAMPLE_RESUME);
@@ -214,7 +215,7 @@ test('without a resume it asks for one', async () => {
 });
 test('with the portal down: saved results with their time, or a clear note, and chat still works', async () => {
   await send('Any React jobs in Pune?');
-  await db().query(`update portal_cache set fetched_at = now() - interval '1 hour'`);
+  await db().query(`update portal_cache set fetched_at = now() - interval '90 minutes'`);
   portal.state.down = true;
   expect((await send('Any React jobs in Pune?')).reply).toMatchObject({
     jobsSavedAt: expect.any(String),
@@ -233,11 +234,10 @@ test('what someone said in an earlier chat reaches the model in a new one', asyn
 test('labels use the next message, and the dashboard hides other people’s text', async () => {
   const first = await send('What does Standard cost?');
   await send('Great, thanks!');
-  expect(await processLabels(5)).toBe(1);
+  expect(await labelDueTurns(5)).toBe(1);
   expect(
-    (await db().query('select sentiment, evidence from ai_label where turn_id = $1', [first.turn.id]))
-      .rows[0],
-  ).toEqual({ sentiment: 'happy', evidence: 'next_message' });
+    (await db().query('select ai_mood, ai_saw_reaction from turn where id = $1', [first.turn.id])).rows[0],
+  ).toEqual({ ai_mood: 'happy', ai_saw_reaction: true });
   await send('Can I pay in instalments?');
   const mine = await loadDashboard('week', visitorId);
   expect(mine).toMatchObject({

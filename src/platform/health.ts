@@ -13,7 +13,7 @@ export async function checkHealth() {
     }
   };
   const database = await (async () =>
-    (await db().query('select count(*) from job_pool')).rowCount === 1)().catch(() => false);
+    (await db().query('select count(*) from passage_vector')).rowCount === 1)().catch(() => false);
   const sessions = isSet(() => config.sessionSecret);
   const model = isSet(() => config.geminiKey);
   const portal = isSet(() => config.portalUrl);

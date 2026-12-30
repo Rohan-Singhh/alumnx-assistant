@@ -26,70 +26,47 @@ export type JobsResult = Pick<Reply, 'jobs' | 'close' | 'removed' | 'jobsSavedAt
 };
 
 const COMPARE_AT_MOST = 12;
-const POOL_AT_MOST = 120;
 
 /** A new resume: read it, remember the profile, then search and rank. */
 export async function matchNewResume(resumeText: string, ctx: JobsContext): Promise<JobsResult> {
   ctx.onStage('reading');
-  // Reading comes first, and alone: a file that turns out not to be a resume must never reach the portal.
-  const resume = await readResume(resumeText, ctx.spender, ctx.signal);
-  await db().query(
-    `insert into profile (visitor_id, resume) values ($1, $2)
-     on conflict (visitor_id) do update set resume = excluded.resume, updated_at = now()`,
-    [ctx.visitorId, JSON.stringify(resume)],
-  );
-  await db().query('delete from job_pool where visitor_id = $1', [ctx.visitorId]);
-  ctx.profile.resume = resume;
-  const pool = await findJobs(resumeText, keywords(resume, ctx.profile.targetRole), ctx);
-  return pool ? shortlist(pool, resume, {}, ctx) : PORTAL_DOWN;
+  ctx.profile.resume = await readResume(resumeText, ctx.spender, ctx.signal);
+  await db().query('update visitor set resume = $2 where id = $1', [
+    ctx.visitorId,
+    JSON.stringify(ctx.profile.resume),
+  ]);
+  return matchSavedResume({}, ctx);
 }
 
-/** The saved resume with new filters. "Only remote ones" reuses the last search if it is under a day old. */
+/** The saved resume, with filters such as "only remote ones". */
 export async function matchSavedResume(filters: Filters, ctx: JobsContext): Promise<JobsResult> {
   const { resume } = ctx.profile;
   if (!resume) return NO_RESUME;
-  let pool = filters.role ? null : await savedPool(ctx.visitorId);
-  if (!pool) {
-    const summary = `${resume.titles.join(', ')}\nSkills: ${resume.skills.join(', ')}\nExperience: ${resume.years} years`;
-    pool = await findJobs(summary, keywords(resume, filters.role ?? ctx.profile.targetRole), ctx);
-  }
-  return pool ? shortlist(pool, resume, filters, ctx) : PORTAL_DOWN;
+  ctx.onStage('searching');
+  const found = await findJobs(resume, filters.role ?? ctx.profile.targetRole);
+  return found ? shortlist(found, resume, filters, ctx) : PORTAL_DOWN;
 }
 
-const keywords = (resume: Resume, role?: string) =>
-  [...new Set([role ?? '', ...resume.searches].map((s) => s.toLowerCase()).filter(Boolean))].slice(0, 5);
-
-/** Every job found for one person. Kept for a day, so a follow-up does not search again. */
-async function findJobs(resumeText: string, searches: string[], ctx: JobsContext): Promise<Found | null> {
-  ctx.onStage('searching');
+/**
+ * One search by resume and up to five by keyword. The portal gets titles, skills and years, never the resume itself.
+ * It remembers each answer for an hour, so a follow-up with a new filter does not search again.
+ */
+async function findJobs(resume: Resume, role?: string): Promise<Found | null> {
+  const summary = `${resume.titles.join(', ')}\nSkills: ${resume.skills.join(', ')}\nExperience: ${resume.years} years`;
+  const keywords = new Set(
+    [role ?? '', ...resume.searches].map((k) => k.trim().toLowerCase()).filter(Boolean),
+  );
   const results = await Promise.all([
-    searchByResume(resumeText, ctx.visitorId),
-    ...searches.map(searchByKeyword),
+    searchByResume(summary),
+    ...[...keywords].slice(0, 5).map(searchByKeyword),
   ]);
   const answered = results.filter((r) => r !== null);
   if (!answered.length) return null;
-  const pool: Found = {
-    jobs: withoutRepeats(answered.flatMap((r) => r.jobs)).slice(0, POOL_AT_MOST),
+  return {
+    jobs: withoutRepeats(answered.flatMap((r) => r.jobs)),
     fetchedAt: new Date(Math.min(...answered.map((r) => r.fetchedAt.getTime()))), // as old as its oldest part
     isSavedCopy: answered.some((r) => r.isSavedCopy),
   };
-  await db().query(
-    `insert into job_pool (visitor_id, jobs, fetched_at, is_saved_copy) values ($1, $2, $3, $4)
-     on conflict (visitor_id) do update
-       set jobs = excluded.jobs, fetched_at = excluded.fetched_at, is_saved_copy = excluded.is_saved_copy`,
-    [ctx.visitorId, JSON.stringify(pool.jobs), pool.fetchedAt, pool.isSavedCopy],
-  );
-  return pool;
-}
-
-/** A pool made while the portal was down is not reused, because the portal may be back. */
-async function savedPool(visitorId: string): Promise<Found | null> {
-  const { rows } = await db().query(
-    `select jobs, fetched_at from job_pool
-     where visitor_id = $1 and not is_saved_copy and fetched_at > now() - interval '24 hours'`,
-    [visitorId],
-  );
-  return rows[0] ? { jobs: rows[0].jobs, fetchedAt: rows[0].fetched_at, isSavedCopy: false } : null;
 }
 
 /** The same post can come from several searches, or be listed twice. The one that says the most is kept. */
@@ -108,7 +85,7 @@ function withoutRepeats(jobs: Job[]): Job[] {
 
 /** Steps three to five: filter, compare, rank. */
 async function shortlist(
-  pool: Found,
+  found: Found,
   resume: Resume,
   filters: Filters,
   ctx: JobsContext,
@@ -118,7 +95,7 @@ async function shortlist(
   const remove = (reason: Reason, count = 1) => removed.set(reason, (removed.get(reason) ?? 0) + count);
 
   ctx.onStage('filtering');
-  const possible = pool.jobs.filter((job) => {
+  const possible = found.jobs.filter((job) => {
     const reason = whyNot(job, resume.years, wants);
     if (reason) remove(reason);
     return !reason;
@@ -134,14 +111,14 @@ async function shortlist(
   remove('weak_fit', possible.length - promising.length + weak - close.length);
 
   return {
-    text: shortlistSummary({ top: top.length, close: close.length, checked: pool.jobs.length }, wants),
+    text: shortlistSummary({ top: top.length, close: close.length, checked: found.jobs.length }, wants),
     jobs: shown.map((ranked, i) => matchedCard(ranked, resume, `J${ctx.nextRef + i}`)),
     close: !top.length && close.length > 0,
     removed: [...removed]
       .filter(([, count]) => count > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([reason, count]) => ({ reason: REASONS[reason], count })),
-    jobsSavedAt: pool.isSavedCopy ? pool.fetchedAt.toISOString() : undefined,
+    jobsSavedAt: found.isSavedCopy ? found.fetchedAt.toISOString() : undefined,
   };
 }
 

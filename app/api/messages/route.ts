@@ -3,7 +3,7 @@ import type { ErrorCode, FileKind, Stage, StreamEvent } from '@/src/contracts';
 import { asFileKind, extractText } from '@/src/jobs/extract';
 import { redact } from '@/src/jobs/redact';
 import { SAMPLE_RESUME } from '@/src/jobs/sample';
-import { processLabels } from '@/src/labels/process';
+import { labelDueTurns } from '@/src/labels/process';
 import { config, limits } from '@/src/platform/config';
 import { AppError, codeOf, explanationOf, isRetryable } from '@/src/platform/errors';
 import { fail, isUuid, sameOrigin } from '@/src/platform/http';
@@ -12,7 +12,7 @@ import { errorTag, log } from '@/src/platform/log';
 import { getTurn } from '@/src/platform/queries';
 import { runTurn } from '@/src/platform/run-turn';
 import { ensureVisitor, hashIp } from '@/src/platform/session';
-import { claimTurn, peekTurn } from '@/src/platform/turns';
+import { claimTurn, findTurn } from '@/src/platform/turns';
 
 export const maxDuration = 180;
 
@@ -33,9 +33,8 @@ export async function POST(request: Request): Promise<Response> {
     const message = await read(request);
     const isTest = !!config.evalSecret && request.headers.get('x-eval-secret') === config.evalSecret;
 
-    const seen = await peekTurn({ ...message, visitorId });
-    if (seen?.status === 'done' || (seen?.status === 'running' && !seen.stale))
-      return joinTurn(seen.id, visitorId);
+    const known = await findTurn({ ...message, visitorId });
+    if (known) return joinTurn(known, visitorId);
     if (!message.text && !message.kind) return fail('internal', 400);
     if (!isTest) await enforceLimits(request, visitorId, !!message.kind);
 
@@ -51,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
     return stream(async (send) => {
       const onStage = (stage: Stage) => send({ type: 'stage', stage });
       const result = await runTurn({
-        lease: claim.lease,
+        run: claim.run,
         visitorId,
         conversationId: message.conversationId,
         text: message.text,
@@ -63,7 +62,7 @@ export async function POST(request: Request): Promise<Response> {
         const { code, message } = result;
         return send({ type: 'error', code, message, retryable: isRetryable(code) });
       }
-      send({ type: 'turn', turn: (await getTurn(claim.lease.turnId, visitorId))! });
+      send({ type: 'turn', turn: (await getTurn(claim.run.turnId, visitorId))! });
     });
   } catch (error) {
     if (error instanceof AppError)
@@ -158,7 +157,7 @@ function stream(work: (send: (event: StreamEvent) => void) => Promise<void>): Re
   });
   after(async () => {
     await done;
-    await processLabels(3);
+    await labelDueTurns(3);
   });
   return new Response(body, {
     headers: {

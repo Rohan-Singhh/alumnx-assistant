@@ -10,5 +10,4 @@ export const newVisitor = async () =>
     .id as string;
 export const many = <T>(n: number, run: (i: number) => Promise<T>) =>
   Promise.all(Array.from({ length: n }, (_, i) => run(i)));
-export const clear = () =>
-  db().query('truncate visitor, budget_day, model_call, rate_bucket, portal_cache cascade');
+export const clear = () => db().query('truncate visitor, model_call, rate_bucket, portal_cache cascade');

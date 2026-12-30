@@ -7,7 +7,7 @@ import * as portal from '../fakes/portal';
 import { withBudget } from '../../src/costs/budget';
 import { loadDashboard } from '../../src/dashboard/load';
 import { SAMPLE_RESUME } from '../../src/jobs/sample';
-import { processLabels } from '../../src/labels/process';
+import { labelDueTurns } from '../../src/labels/process';
 import { AppError } from '../../src/platform/errors';
 import { checkHealth } from '../../src/platform/health';
 import { getTurn } from '../../src/platform/queries';
@@ -39,7 +39,7 @@ async function send(text: string, resumeText?: string) {
   const claim = await claimTurn({ visitorId, conversationId, clientMessageId: randomUUID(), text });
   if (claim.state !== 'run') throw new Error(claim.state);
   const result = await runTurn({
-    lease: claim.lease,
+    run: claim.run,
     visitorId,
     conversationId,
     text,
@@ -47,7 +47,7 @@ async function send(text: string, resumeText?: string) {
     pool: 'public',
     onStage: () => {},
   });
-  return { result, reply: (await getTurn(claim.lease.turnId, visitorId))!.reply };
+  return { result, reply: (await getTurn(claim.run.turnId, visitorId))!.reply };
 }
 
 test('a file that is not a resume never reaches the portal', async () => {
@@ -103,15 +103,15 @@ test('the public dashboard never shows words from someone’s message', async ()
 
 test('labels survive an empty budget and an outage', async () => {
   await send('What does Standard cost?');
-  const due = () => db().query(`update label_job set run_after = now()`);
+  const due = () => db().query(`update turn set label_after = now()`);
   process.env.DAILY_BUDGET_USD = '0.0000001';
   for (let i = 0; i < 4; i++) {
     await due();
-    expect(await processLabels(1)).toBe(0);
+    expect(await labelDueTurns(1)).toBe(0);
   }
   delete process.env.DAILY_BUDGET_USD;
   await due();
-  expect(await processLabels(1)).toBe(1);
+  expect(await labelDueTurns(1)).toBe(1);
 });
 
 test('a database error while saving a cost does not make the call free', async () => {
@@ -127,12 +127,12 @@ test('a database error while saving a cost does not make the call free', async (
   const spy = vi
     .spyOn(db(), 'query')
     .mockImplementation(((sql: string, args: unknown[]) =>
-      sql.includes("status = 'settled'") ? Promise.reject(new Error('blip')) : query(sql, args)) as never);
+      sql.includes('set cost = $2') ? Promise.reject(new Error('blip')) : query(sql, args)) as never);
   await expect(withBudget(call, async () => ({ value: 1, usage }))).rejects.toThrow('blip');
   spy.mockRestore();
-  expect((await db().query('select spent + reserved as held from budget_day')).rows[0].held).toBeGreaterThan(
-    0,
-  );
+  expect(
+    (await db().query('select sum(coalesce(cost, worst_cost))::int as held from model_call')).rows[0].held,
+  ).toBeGreaterThan(0);
 });
 test('a call that timed out is counted at its worst case', async () => {
   const call = {
@@ -143,10 +143,7 @@ test('a call that timed out is counted at its worst case', async () => {
     maxOutput: 100,
   };
   await expect(withBudget(call, () => Promise.reject(new AppError('deadline')))).rejects.toThrow();
-  expect((await db().query('select reserved, spent > 0 as counted from budget_day')).rows[0]).toEqual({
-    reserved: 0,
-    counted: true,
-  });
+  expect((await db().query('select cost > 0 as counted from model_call')).rows[0]).toEqual({ counted: true });
 });
 
 test('health reports a missing setting instead of crashing or saying all is well', async () => {

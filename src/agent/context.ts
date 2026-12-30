@@ -19,9 +19,7 @@ export type Context = {
 export async function loadProfile(visitorId: string): Promise<Profile> {
   const {
     rows: [p],
-  } = await db().query('select city, work_mode, target_role, resume from profile where visitor_id = $1', [
-    visitorId,
-  ]);
+  } = await db().query('select city, work_mode, target_role, resume from visitor where id = $1', [visitorId]);
   if (!p) return {};
   return {
     city: p.city ?? undefined,

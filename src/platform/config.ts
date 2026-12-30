@@ -38,7 +38,6 @@ export const limits = {
   fileBytes: 4_000_000,
   messageChars: 2000,
   attemptsPerTurn: 3,
-  leaseMs: 60_000,
   chatMs: 90_000,
   resumeMs: 150_000,
   messagesPerMinute: 12,
