@@ -133,6 +133,9 @@ test.each<[boolean, string, string[]]>([
   [false, 'It is a 6-month mentorship with priority support.', SUPPORT],
   [true, 'The Accelerator starts on 18 Jan 2027 and ends on 26 Feb.', DATES],
   [false, 'The Accelerator starts on 26 Feb 2027.', DATES],
+  [true, 'The 2 interns are announced by 6 January 2027.', ['The 2 interns are announced by 6 January.']],
+  [false, 'The 2 interns are announced by 6 January 2026.', ['The 2 interns are announced by 6 January.']],
+  [false, 'The 2 interns are announced by 9 January 2027.', ['The 2 interns are announced by 6 January.']],
   [false, 'The mentorship is a live 6-week program.', ['A live 6-week program']],
 ])('belongs to the right thing, %s: %s', (ok, text, quotes) => {
   expect(checkClaim(text, quotes, 'kb', '')).toMatchObject({ ok });

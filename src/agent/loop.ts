@@ -78,7 +78,7 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
     }
     contents.push({ role: 'user', parts: responses });
   }
-  return assembleReply(review, turn, tools);
+  return assembleReply(review, tools);
 }
 
 /** A topic the model says is missing, unless we already know that neither document covers it. */

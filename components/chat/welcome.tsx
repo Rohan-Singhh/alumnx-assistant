@@ -35,8 +35,8 @@ export function Welcome({ onAsk }: { onAsk: (text: string) => void }) {
         ))}
       </div>
       <motion.p variants={item} className={styles.fine}>
-        Chats and your profile are saved. Resume files are not. The Alumnx team can read chats. Delete
-        everything any time under “What I remember”.
+        Chats are saved, and the Alumnx team can read them. Your resume file isn’t kept. You can delete
+        everything under “What I remember”.
       </motion.p>
     </motion.section>
   );

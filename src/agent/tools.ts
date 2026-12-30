@@ -46,7 +46,7 @@ const Block = z.object({
   quotes: z.array(z.string()).optional().describe('For kb and overview: the exact words relied on.'),
   job_refs: z.array(z.string()).optional().describe('For job: such as ["J1"].'),
   topic: z.string().optional().describe('For missing: what is not covered, in at most six words.'),
-  plain_kind: z.enum(['greeting', 'thanks', 'what_i_can_do', 'off_topic', 'ask']).optional(),
+  plain_kind: z.enum(['greeting', 'thanks', 'what_i_can_do', 'post_job', 'off_topic', 'ask']).optional(),
 });
 export type DraftBlock = z.infer<typeof Block>;
 export const Draft = z.object({

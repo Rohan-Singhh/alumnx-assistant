@@ -145,14 +145,36 @@ function checkFacts(text: string, quoted: string, lines: string, said: Set<strin
       if (a > b) have.add(`₹${a - b}`);
       if (a !== b) have.add(`₹${a + b}`);
     }
+  const impliedYears = yearsOf(text, have);
   const phone = inQuote.filter((f) => /^\d+$/.test(f)).join('');
   const bare = new Set([...have].filter((f) => !f.startsWith('₹') && !f.endsWith('%')).map(withoutUnit));
   return facts(text)
-    .filter((f) => !have.has(f) && !said.has(f) && !said.has(withoutUnit(f)))
+    .filter((f) => !have.has(f) && !impliedYears.has(f) && !said.has(f) && !said.has(withoutUnit(f)))
     .filter((f) => f.startsWith('₹') || f.endsWith('%') || !(bare.has(withoutUnit(f)) && sameUnit(f, have)))
     .filter((f) => !(/^\d{5,}$/.test(f) && phone.includes(f)))
     .map((f) => `"${f}" is not in the quote`);
 }
+/**
+ * The document often writes "6 January" with no year. A reply may add it if that date is in the quote
+ * and the document only ever puts one year next to that month.
+ */
+function yearsOf(text: string, have: Set<string>): Set<string> {
+  const years = new Set<string>();
+  for (const m of text.matchAll(DATE_WITH_YEAR)) {
+    const [date] = facts(m[1]);
+    const month = date?.match(/[a-z]+$/)?.[0];
+    if (month && have.has(date) && YEAR_OF_MONTH.get(month) === m[2]) years.add(m[2]);
+  }
+  return years;
+}
+const DATE_WITH_YEAR = /\b(\d{1,2} [a-z]{3,9}|[a-z]{3,9} \d{1,2}),? (20\d\d)\b/gi;
+/** The year next to each month, or null where the document uses more than one. */
+const YEAR_OF_MONTH = new Map<string, string | null>();
+for (const m of everything.matchAll(DATE_WITH_YEAR)) {
+  const month = facts(m[1])[0]?.match(/[a-z]+$/)?.[0];
+  if (month) YEAR_OF_MONTH.set(month, (YEAR_OF_MONTH.get(month) ?? m[2]) === m[2] ? m[2] : null);
+}
+
 /** "6" may support "6weeks" if the source has no other unit for it. */
 function sameUnit(fact: string, have: Set<string>) {
   const unit = fact.match(/[a-z]+$/)?.[0];

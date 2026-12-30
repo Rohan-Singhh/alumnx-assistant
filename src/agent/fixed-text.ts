@@ -1,6 +1,6 @@
 // Words the model never writes. A refusal or a greeting has nothing to quote, so nothing could check it.
 
-type PlainKind = 'greeting' | 'thanks' | 'what_i_can_do' | 'off_topic';
+type PlainKind = 'greeting' | 'thanks' | 'what_i_can_do' | 'post_job' | 'off_topic';
 export type Lang = 'en' | 'hi' | 'hinglish';
 
 const TEXT: Record<PlainKind, Record<Lang, string[]>> = {
@@ -31,6 +31,13 @@ const TEXT: Record<PlainKind, Record<Lang, string[]>> = {
       'Main Alumnx ke programs, fees aur dates ke sawaalon ke jawaab deta hoon, aur aapke resume se jobs dhoondh sakta hoon.',
     ],
   },
+  post_job: {
+    en: ['I can’t post jobs, only find them. To post one, use “Post a Job” on alumnx.com/jobs.'],
+    hi: ['मैं jobs सिर्फ़ ढूँढ सकता हूँ, post नहीं कर सकता। इसके लिए alumnx.com/jobs पर “Post a Job” देखिए।'],
+    hinglish: [
+      'Main jobs sirf dhoondh sakta hoon, post nahi kar sakta. Uske liye alumnx.com/jobs par “Post a Job” dekhiye.',
+    ],
+  },
   off_topic: {
     en: [
       'That one is outside what I can help with. I know about Alumnx programs, AI careers and the Alumnx jobs portal.',
@@ -51,6 +58,23 @@ const MISSING: Record<Lang, ((topic: string) => string)[]> = {
   hi: [(t) => `मेरे पास ${t} की जानकारी नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।`],
   hinglish: [(t) => `Mere paas ${t} ki jaankari nahi hai, isliye main guess nahi karunga.`],
 };
+
+/** For what failed the source check twice. No topic is named, because the topic isn't what was missing. */
+const UNPROVEN: Record<Lang, { all: string; rest: string }> = {
+  en: {
+    all: 'I couldn’t find a line in Alumnx’s document that backs up an answer, so I won’t guess.',
+    rest: 'I left out the rest, because I couldn’t back it up from Alumnx’s document.',
+  },
+  hi: {
+    all: 'Alumnx के document में मुझे इसका पक्का जवाब नहीं मिला, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।',
+    rest: 'बाकी हिस्सा मैंने छोड़ दिया, क्योंकि Alumnx के document में वह नहीं मिला।',
+  },
+  hinglish: {
+    all: 'Alumnx ke document mein iska pakka jawaab nahi mila, isliye main guess nahi karunga.',
+    rest: 'Baaki maine chhod diya, kyunki Alumnx ke document mein woh nahi mila.',
+  },
+};
+export const unprovenText = (lang: Lang, part: 'all' | 'rest') => UNPROVEN[lang][part];
 
 /** Varies the wording from message to message, but always the same way for the same message. */
 const pick = <T>(options: T[], seed: string) =>

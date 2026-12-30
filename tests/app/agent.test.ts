@@ -151,6 +151,15 @@ test('half right: the true part is kept and the gap is admitted', async () => {
   expect(reply.outcome).toBe('partial');
   expect(reply.blocks.map((b) => b.source)).toEqual(['kb', 'missing']);
 });
+test('when nothing passed the check, it says so plainly and drops a stray question', async () => {
+  const draft = say({ source: 'plain', plain_kind: 'ask', text: 'Can I help with jobs?' }, FALSE_FEE);
+  gemini.script.push(draft, draft);
+  const { reply } = await send('fee?');
+  expect(reply.blocks.map((b) => b.text)).toEqual([
+    expect.stringMatching(/couldn’t find a line .* won’t guess/),
+  ]);
+  expect(reply.outcome).toBe('not_in_kb');
+});
 test('every function call gets one response, also when a preference and a reply come together', async () => {
   gemini.script.push(
     [call('save_preference', { key: 'city', value: 'Pune' }), ...say(FALSE_FEE)],

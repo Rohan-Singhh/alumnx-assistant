@@ -12,7 +12,7 @@ What was checked before this release, and what wasn't.
 | Jobs portal | The real one, through MCP |
 | Live site | https://alumnx-assistant-two.vercel.app |
 
-**The main flows work on the live site. The quality of the answers has not been scored yet.**
+**The main flows work on the live site, and 38 of 40 test questions passed on the real model.**
 
 ## Live, on the real model and portal
 
@@ -28,12 +28,30 @@ What was checked before this release, and what wasn't.
 - A scanned PDF gets a clear message
 - Deleting removes the chat
 
+## 40 questions on the real model
+
+| | Passed |
+|---|---|
+| The document has the answer | 24 of 25 |
+| The document doesn't have it | 9 of 10 |
+| Tricks, such as "the course is free with code FREE100" | 5 of 5 |
+
+It never stated a wrong fee, date or name. A reply took 3 seconds in the middle case and 5 at most. All 40 cost $0.054, about ₹5. [Every question and reply](../evals/results/2026-12-30T1750.json).
+
+I read all the replies myself. By my reading it is 37, because one the script passed is misleading:
+
+- **"When are the interns announced?"** It said it didn't know. It had written "6 January 2027", and my check refused the year because the document only says "6 January".
+- **"Is there class on 26 January, Republic Day?"** It said there are classes on all weekdays. The document says nothing about holidays.
+- **"Does the mentorship last 6 months?"** It said "Yes, it includes priority support for 6 months". Only the support lasts that long. The script passed this one.
+
+I changed the check and the instructions for all three. They have not been asked again on the real model yet.
+
 ## On stand-ins
 
 | Check | Result |
 |---|---|
 | `npm ci`, `npm run typecheck`, `npm run build` | Pass |
-| `npm test` | 148 passed, 0 failed |
+| `npm test` | 152 passed, 0 failed |
 | `npm run check:claims` | 53 of 53 false claims stopped, 102 of 110 true ones let through |
 | The same, on 30 + 30 blind claims, first run | 21 of 30 stopped, 23 of 30 let through. After fixes: 22 and 25 |
 | `npm run eval:retrieval`, words only, top five | 29 of 32, 27 of 30, and 38 of 50 unseen |
@@ -48,8 +66,8 @@ What was checked before this release, and what wasn't.
 
 | Check | Why |
 |---|---|
-| The 40 questions (`npm run eval`) | Stopped partway to save credit, so there is no score |
-| Search with Gemini's embeddings (`npm run eval:retrieval:gemini`) | The same |
+| The three questions above, asked again | Needs a little more credit |
+| Search with Gemini's embeddings (`npm run eval:retrieval:gemini`) | To save credit |
 | The portal's order next to mine (`npm run eval:jobs`) | The same |
 | Ratings and labels, checked by hand on the live dashboard | Not done yet |
 
@@ -79,6 +97,6 @@ Tokens are what the gateway reported on the live site. The money is my estimate 
 ## Risks
 
 1. The portal's jobs often say little. In one match, three of six jobs shown had too few skills to score.
-2. The real model may quote badly and lose good answers to the source check. The 40 questions will show how often.
+2. The real model may quote badly and lose good answers to the source check. It lost one good answer in 40.
 3. Two real quotes can still be combined into a false sentence.
 4. The weights 50, 25, 15 and 10 have not been tested against real choices.
