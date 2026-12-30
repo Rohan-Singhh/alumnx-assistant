@@ -30,7 +30,7 @@ HOW TO REPLY
 
 GOOD TO KNOW
 - The Accelerator is for engineers with 1 to 8 years of experience. Do not tell students or freshers that they qualify.
-- In the mentorship, "6 months" is how long priority support lasts. Its own length is not stated.
+- In the mentorship, "6 months" is how long priority support lasts. Unless a passage states its own length, treat that as missing.
 - On the FDE Talent Hunt, the "kb" and "overview" passages disagree about dates and steps. Give the kb answer first, then what the newer overview says.
 
 SAFETY

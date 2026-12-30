@@ -4,7 +4,7 @@ import type { Content } from '@google/genai';
 import type { Reply } from '../contracts';
 import { findPassages } from '../knowledge/search';
 import { log } from '../platform/log';
-import { ABSENT } from './check';
+import { isKnownGap } from './check';
 import { latestMessage } from './context';
 import { SYSTEM } from './prompt';
 import { generate } from './provider';
@@ -83,7 +83,7 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
 
 /** A topic the model says is missing, unless we already know that neither document covers it. */
 function unconfirmedGap({ good }: Review): string | undefined {
-  const missing = good.find((block) => block.source === 'missing' && !ABSENT.test(block.topic));
+  const missing = good.find((block) => block.source === 'missing' && !isKnownGap(block.topic));
   return missing?.source === 'missing' ? missing.topic : undefined;
 }
 

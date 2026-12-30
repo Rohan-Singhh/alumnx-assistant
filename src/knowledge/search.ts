@@ -11,8 +11,8 @@ type Options = { before?: string; exclude?: Set<string>; spender: Spender; signa
 /** Both searches vote. If the one by meaning fails, keywords alone still answer. */
 export async function findPassages(question: string, options: Options): Promise<Chunk[]> {
   const { before = '', exclude, spender, signal } = options;
+  if (isSmallTalk(question)) return [];
   const keywords = byKeywords(question, before);
-  if (!keywords.length && question.trim().split(/\s+/).length < 4) return []; // "hi", "ok thanks"
   const meaning = await byMeaning(question, before, spender, signal).catch((error) => {
     log('meaning_search_failed', { error: errorTag(error) });
     return [];
@@ -21,6 +21,13 @@ export async function findPassages(question: string, options: Options): Promise<
     .filter((chunk) => !exclude?.has(chunk.id))
     .slice(0, PASSAGES);
 }
+
+const PLEASANTRY =
+  /hi+|hello+|hey+|namaste|namaskar|good (?:morning|afternoon|evening|night)|thank(?:s| you| u)?|thx|so much|a lot|very much|shukriya|dhanyava+d|ok(?:ay)?|cool|great|nice|perfect|awesome|got it|bye|there|नमस्ते|धन्यवाद|शुक्रिया|ठीक है/;
+const ONLY_PLEASANTRIES = new RegExp(`^(?:(?:${PLEASANTRY.source})(?:[^\\p{L}\\p{M}\\d]+|$))+$`, 'iu');
+/** "hi" or "ok, thanks!" needs no search. A short question such as "Tuition?" does, even if no word of it matches. */
+export const isSmallTalk = (text: string) =>
+  !/[\p{L}\d]/u.test(text) || (text.length <= 60 && ONLY_PLEASANTRIES.test(text.trim()));
 
 /** Adds up 1 / (15 + rank) from each list, so a passage both searches like comes first. */
 export function combine(lists: Chunk[][]): Chunk[] {

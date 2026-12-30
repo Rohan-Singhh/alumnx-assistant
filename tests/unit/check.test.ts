@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
-import { ABSENT, checkClaim, checkUnquoted, isSafeQuestion } from '../../src/agent/check';
+import { isKnownGap, checkClaim, checkUnquoted, isSafeQuestion } from '../../src/agent/check';
 import { documents, planFees } from '../../src/knowledge/document';
 import { safeTopic } from '../../src/agent/fixed-text';
 import fresh from '../fixtures/claims-fresh.json';
+import blind from '../fixtures/claims-blind.json';
 import cases from '../fixtures/claims.json';
 
 type Case = { ok: boolean; text: string; quotes: string[]; said?: string };
@@ -10,11 +11,11 @@ const run = (list: Case[]) =>
   list.map((c) => ({ ...c, got: checkClaim(c.text, c.quotes, 'kb', c.said ?? '').ok }));
 
 // These are the measured limits of the check, not a claim that it is perfect. Lower them when it improves.
-test('blocks false claims: at most 1 of 53 gets through', () => {
+test('blocks false claims: none of 53 gets through', () => {
   const through = run(cases)
     .filter((c) => !c.ok && c.got)
     .map((c) => c.text);
-  expect(through.length, through.join('\n')).toBeLessThanOrEqual(1);
+  expect(through.length, through.join('\n')).toBe(0);
 });
 test('lets true claims through: at most 8 of 110 are blocked', () => {
   const blocked = run(cases)
@@ -29,9 +30,16 @@ test('gets every fresh case right', () => {
       .map((c) => c.text),
   ).toEqual([]);
 });
+// Written by someone who saw only the document. First run: 21 of 30 false claims stopped, 23 of 30 true ones let through.
+// The ones still wrong mostly mix two real quotes. `npm run check:claims -- tests/fixtures/claims-blind.json` lists them.
+test('blind cases do not get worse', () => {
+  const wrong = run(blind).filter((c) => c.ok !== c.got);
+  expect(wrong.filter((c) => !c.ok).length).toBeLessThanOrEqual(8);
+  expect(wrong.filter((c) => c.ok).length).toBeLessThanOrEqual(5);
+});
 test('a topic we treat as absent really is in neither document', () => {
   for (const doc of ['kb', 'overview'] as const)
-    for (const s of documents[doc]) for (const l of s.lines) expect(l.text).not.toMatch(ABSENT);
+    for (const s of documents[doc]) for (const l of s.lines) expect(isKnownGap(l.text)).toBe(false);
 });
 test('reads each plan’s fee from the fee table', () => {
   expect(planFees).toEqual({
@@ -100,4 +108,32 @@ test('a missing topic or a question cannot smuggle in a claim', () => {
   expect(isSafeQuestion('Which plan are you looking at?')).toBe(true);
   expect(isSafeQuestion('Did you know you can pay in instalments?')).toBe(false);
   expect(isSafeQuestion('It costs ₹10,000, okay?')).toBe(false);
+});
+
+const TRAINING =
+  'Placement training and mock interviews | Standard (₹20,060 incl. GST): No | With Placement Support (₹25,000 incl. GST): Yes';
+const FEES = ['₹20,060 incl. GST', '₹25,000 incl. GST'];
+const SUPPORT = ['6 months priority support'];
+const DATES = ['18 Jan to 26 Feb 2027'];
+// Each false claim stands next to a true one that looks like it.
+test.each<[boolean, string, string[]]>([
+  [true, 'Standard costs ₹20,060 and Placement Support costs ₹25,000.', FEES],
+  [false, 'Standard costs ₹25,000 and Placement Support costs ₹20,060.', FEES],
+  [true, 'It is ₹20,060 for Standard, or ₹25,000 with Placement Support.', FEES],
+  [false, 'It is ₹25,000 for Standard, or ₹20,060 with Placement Support.', FEES],
+  [true, 'Placement Support is ₹4,940 more than Standard, at ₹25,000 against ₹20,060.', FEES],
+  [true, 'The Standard plan does not include placement training and mock interviews.', [TRAINING]],
+  [false, 'The Standard plan includes placement training and mock interviews.', [TRAINING]],
+  [true, 'Mock interviews are not in Standard, but Placement Support has them.', [TRAINING]],
+  [false, 'Mock interviews are in Standard, but Placement Support does not have them.', [TRAINING]],
+  [true, 'Unlike Standard, Placement Support comes with mock interviews.', [TRAINING]],
+  [false, 'Both plans include placement training and mock interviews.', [TRAINING]],
+  [true, 'The mentorship comes with 6 months of priority support.', SUPPORT],
+  [false, 'The mentorship lasts 6 months.', SUPPORT],
+  [false, 'It is a 6-month mentorship with priority support.', SUPPORT],
+  [true, 'The Accelerator starts on 18 Jan 2027 and ends on 26 Feb.', DATES],
+  [false, 'The Accelerator starts on 26 Feb 2027.', DATES],
+  [false, 'The mentorship is a live 6-week program.', ['A live 6-week program']],
+])('belongs to the right thing, %s: %s', (ok, text, quotes) => {
+  expect(checkClaim(text, quotes, 'kb', '')).toMatchObject({ ok });
 });

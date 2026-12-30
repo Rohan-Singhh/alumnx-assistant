@@ -1,0 +1,441 @@
+[
+ {
+  "ok": true,
+  "text": "The Standard plan costs ₹20,060 and the plan with Placement Support costs ₹25,000, both including GST.",
+  "quotes": [
+   "Standard (₹20,060 incl. GST) | With Placement Support (₹25,000 incl. GST)"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Before tax, the Standard plan is ₹17,000, the Placement Support plan is ₹21,186 and the mentorship is ₹1,05,932; 18% GST is added to each.",
+  "quotes": [
+   "₹20,060 incl. GST (₹17,000 + 18% GST)",
+   "₹25,000 incl. GST (₹21,186 + 18% GST)",
+   "₹1,25,000 (₹1,05,932 + 18% GST)"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Going for the Placement Support plan adds ₹4,940 to what you'd pay for Standard.",
+  "quotes": [
+   "AI FDE Accelerator (Standard) | Engineers with 1 to 8 years of experience moving into AI and FDE roles | ₹20,060 incl. GST",
+   "₹25,000 incl. GST (₹21,186 + 18% GST)"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Both plans give you the self-paced videos every day along with TA support.",
+  "quotes": [
+   "Daily self-paced videos and TA support | Standard (₹20,060 incl. GST): Yes | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Mock interviews and placement training come only with the ₹25,000 plan, not with Standard.",
+  "quotes": [
+   "Placement training and mock interviews | Standard (₹20,060 incl. GST): No | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "You don't have to buy the pricier plan to be considered for Vijender's personal referral: the top 10 graduates get one on either plan.",
+  "quotes": [
+   "Personal referral from Vijender for the top 10 graduates | Standard (₹20,060 incl. GST): Yes | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "No, Alumnx doesn't promise you a job, but you will finish with real projects that you built yourself and can explain.",
+  "quotes": [
+   "We do not guarantee a job. What we do guarantee is the work: you leave with real projects you built and can explain"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "The next Accelerator cohort starts on 18 January 2027 and wraps up its six weeks on 26 February 2027.",
+  "quotes": [
+   "18 Jan to 26 Feb 2027 6 weeks, live"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "On weekdays you'd join Vijender live from 9 to 10 at night, and on Saturdays there's a five-hour project session starting at 11 AM.",
+  "quotes": [
+   "9 to 10 PM IST live sessions with Vijender, Mon to Fri",
+   "11 AM to 4 PM IST hands-on project sessions, Saturdays"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "If you get stuck, teaching assistants are around twice a day on weekdays, late morning to 1 PM and again from 5 to 7 PM.",
+  "quotes": [
+   "Mon to Fri, 11 AM to 1 PM and 5 to 7 PM IST | TA support for doubts and debugging."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "You can join without having worked with AI before, as long as you're comfortable writing code.",
+  "quotes": [
+   "No prior AI experience is needed, but you should be comfortable programming."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "RAG is covered over two weeks, from 8 to 19 February: the basics first, then evals, observability and advanced techniques.",
+  "quotes": [
+   "Week 4 | Retrieval-Augmented Generation (RAG) Feb 8 – Feb 12, 2027",
+   "Week 5 | Enterprise Knowledge Systems Feb 15 – Feb 19, 2027 | • RAG Evals • RAG Observability • Advanced RAG"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "In the final week you learn MCP, including how to build, deploy and secure your own server.",
+  "quotes": [
+   "Week 6 | Tool Integration with MCP Feb 22 – Feb 26, 2027 | • Model Context Protocol (MCP) | Basics of MCP • Build a local MCP Server and connect to Claude • Build and deploy a remote MCP Server • Connecting AI Agents with MCP Servers • Secure your MCP Server"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Set aside roughly four to five hours each weekday; that figure already counts the videos you watch on your own.",
+  "quotes": [
+   "Plan for about 4 to 5 hours per weekday, including the self-paced videos."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "The mentorship takes just five leaders in each cohort, and you have to apply to get in.",
+  "quotes": [
+   "An application-only program for senior professionals",
+   "It is limited to 5 leaders per cohort."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Mentees can reach the team on WhatsApp or email with priority for half a year.",
+  "quotes": [
+   "Priority support over WhatsApp and email for 6 months."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "The mentorship isn't technical: you don't need an AI background, and everything is explained in business terms.",
+  "quotes": [
+   "No prior AI or technical experience is needed. Everything is explained in business language."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Vijender studied at IIT Guwahati for his B.Tech and at SIBM Pune for his MBA, and worked at TCS, Infosys and Deloitte before moving into leadership roles at BuzzBoard and HighRadius.",
+  "quotes": [
+   "Vijender holds a B.Tech from IIT Guwahati and an MBA from Symbiosis Institute of Business Management, Pune",
+   "His 20+ year career runs from software engineering at TCS and Infosys, through enterprise consulting at Deloitte, to leading Engineering and Data Science at high-growth product companies including BuzzBoard and HighRadius."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Alumnx AI Labs was started in 2024, when Vijender left a Director-level position.",
+  "quotes": [
+   "In 2024 he stepped away from a Director-level role to found Alumnx AI Labs."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "One alumnus, Naveen Hemanth, got a 7.2 LPA frontend developer job at Tradl AI before he had finished his engineering degree.",
+  "quotes": [
+   "Naveen Hemanth Frontend Developer, Tradl AI (7.2 LPA)",
+   "Placed at Tradl with 7.2 LPA while I was still in engineering."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "The Talent Hunt costs nothing to enter, and you take part on your own rather than in a team.",
+  "quotes": [
+   "A free, solo challenge from Alumnx AI Labs for engineers who want to become Forward Deployed Engineers."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "The top two finishers win a paid two-month internship, while third to fifth place get a personal referral from Vijender.",
+  "quotes": [
+   "Ranks 1 and 2 | A paid 2-month FDE internship at Alumnx AI Labs.",
+   "Ranks 3 to 5 | A personal referral from Vijender"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "You have until one second before midnight IST on 3 January 2027 to submit, and the two interns will be named by 6 January.",
+  "quotes": [
+   "3 Jan 2027 submission deadline, 23:59:59 IST",
+   "The 2 interns are announced by 6 January."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Your GitHub repo doesn't have to be public, but if it's private you need to add the Alumnx team as a collaborator.",
+  "quotes": [
+   "GitHub repository URL. Public, or add us as a collaborator if private."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Hunt mein teen cheezein submit karni hain: GitHub repo, deployed app ka link aur 2-3 minute ka video, aur teeno zaroori hain.",
+  "quotes": [
+   "Submit your GitHub repository URL, deployed application URL and a 2 to 3 minute explanation video through the deliverables form, before the deadline. All three are mandatory."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Standard plan mein mock interviews nahi milte, lekin daily assessment aur interview prep dono plans mein hai.",
+  "quotes": [
+   "Placement training and mock interviews | Standard (₹20,060 incl. GST): No",
+   "Daily assessment and interview prep | Standard (₹20,060 incl. GST): Yes | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Agar aap software engineer ho, toh sabse fast raasta usually AI engineer banna hai, uske baad FDE ki taraf ja sakte ho.",
+  "quotes": [
+   "If you are a software engineer, the fastest path is usually AI engineer, and from there into FDE or solutions roles."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "Mentorship ki fees GST milakar ₹1,25,000 per person hai, aur isme aapki company ke liye ek custom AI roadmap bhi banta hai.",
+  "quotes": [
+   "₹1,25,000 per participant (₹1,05,932 + 18% GST)",
+   "A bespoke AI implementation roadmap for your organisation."
+  ]
+ },
+ {
+  "ok": true,
+  "text": "टैलेंट हंट 28 दिसंबर 2026 को रात 8 बजे शुरू होता है और इसमें भाग लेना मुफ़्त है।",
+  "quotes": [
+   "Free solo challenge | 28 Dec 2026 hunt starts, 8 PM IST"
+  ]
+ },
+ {
+  "ok": true,
+  "text": "एक्सेलरेटर छह हफ़्ते का लाइव प्रोग्राम है, जो 1 से 8 साल के अनुभव वाले इंजीनियरों के लिए है।",
+  "quotes": [
+   "A live 6-week program for FDEs and AI engineers, from early career to senior, with 1 to 8 years of experience."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The Standard plan is ₹25,000 and the one with Placement Support is ₹20,060, GST included.",
+  "quotes": [
+   "Standard (₹20,060 incl. GST) | With Placement Support (₹25,000 incl. GST)"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Standard works out to ₹21,186 plus GST. The Placement Support plan is ₹17,000 plus GST.",
+  "quotes": [
+   "₹20,060 incl. GST (₹17,000 + 18% GST)",
+   "₹25,000 incl. GST (₹21,186 + 18% GST)"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "If you want Placement Support, budget ₹20,060 in total.",
+  "quotes": [
+   "AI FDE Accelerator (Standard) | Engineers with 1 to 8 years of experience moving into AI and FDE roles | ₹20,060 incl. GST"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The ₹25,000 fee doesn't include GST, so 18% will be charged on top of it.",
+  "quotes": [
+   "₹25,000 incl. GST (₹21,186 + 18% GST)"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "With the Standard plan you also get placement training and mock interviews.",
+  "quotes": [
+   "Placement training and mock interviews | Standard (₹20,060 incl. GST): No | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Only the Placement Support plan comes with a certificate for the Saturday project.",
+  "quotes": [
+   "Saturday sessions and the AI agent project, with certificate | Standard (₹20,060 incl. GST): Yes | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Vijender's personal referral for the top 10 graduates isn't available if you choose Standard.",
+  "quotes": [
+   "Personal referral from Vijender for the top 10 graduates | Standard (₹20,060 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Every graduate of the Accelerator gets a personal referral from Vijender.",
+  "quotes": [
+   "The top 10 graduates of each cohort receive a personal referral from Vijender for jobs in startups and corporates."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Everyone who pays for the Placement Support plan is assured of Vijender's placement support, regardless of how they perform.",
+  "quotes": [
+   "Placement support from Vijender for deserving candidates | Standard (₹20,060 incl. GST): No | With Placement Support (₹25,000 incl. GST): Yes"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Yes, a job is guaranteed once you complete the program.",
+  "quotes": [
+   "We do not guarantee a job. What we do guarantee is the work"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The Accelerator starts on 26 February 2027 and ends on 18 January 2027.",
+  "quotes": [
+   "18 Jan to 26 Feb 2027 6 weeks, live"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "You'll need some earlier AI experience to join the Accelerator.",
+  "quotes": [
+   "No prior AI experience is needed, but you should be comfortable programming."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The AI Mentorship is a six-month program.",
+  "quotes": [
+   "₹1,25,000 per participant (₹1,05,932 + 18% GST) | 5 leaders per cohort, by application | 6 months priority support"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Accelerator learners get six months of priority support on WhatsApp and email after they join.",
+  "quotes": [
+   "Priority support over WhatsApp and email for 6 months."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The Accelerator is limited to five people per cohort, so apply early.",
+  "quotes": [
+   "It is limited to 5 leaders per cohort."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The mentorship suits people who are comfortable programming, since it runs live for 6 weeks.",
+  "quotes": [
+   "A live 6-week program for FDEs and AI engineers",
+   "you should be comfortable programming"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The live classes with Vijender run from 7:30 to 8 PM on weekdays.",
+  "quotes": [
+   "Mon to Fri, 7:30 to 8 PM IST | Daily assessment and interview prep."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "You'll learn to build MCP servers in Week 2, between 25 and 29 January.",
+  "quotes": [
+   "Week 2 | Building AI Agents Jan 25 – Jan 29, 2027",
+   "Build a local MCP Server and connect to Claude"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Demo day is on Saturday, 20 February 2027.",
+  "quotes": [
+   "Demo day is Saturday 27 Feb 2027."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Vijender did his MBA at IIT Guwahati and his B.Tech at Symbiosis, Pune.",
+  "quotes": [
+   "Vijender holds a B.Tech from IIT Guwahati and an MBA from Symbiosis Institute of Business Management, Pune"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Vishal Pund joined EPAM as an SDE after the program.",
+  "quotes": [
+   "Sai Santhosh Mandava SDE, EPAM",
+   "Vishal Pund AI Engineer, Pi-Labs"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Sowjanya was placed at Tradl with a 7.2 LPA package.",
+  "quotes": [
+   "Placed at Tradl with 7.2 LPA while I was still in engineering."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "If you finish fourth in the Talent Hunt, you win a paid two-month internship.",
+  "quotes": [
+   "Ranks 1 and 2 | A paid 2-month FDE internship at Alumnx AI Labs.",
+   "Ranks 3 to 5 | A personal referral from Vijender"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The top five in the hunt all get paid internships at Alumnx.",
+  "quotes": [
+   "The best submissions win a paid internship at Alumnx AI Labs or a personal referral from Vijender."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Submissions for the Talent Hunt close on 6 January 2027.",
+  "quotes": [
+   "3 Jan 2027 submission deadline, 23:59:59 IST",
+   "The 2 interns are announced by 6 January."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Everyone who registers for the hunt is sent an API key.",
+  "quotes": [
+   "If you are eligible, you will receive an API key from us."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The explanation video is optional; the GitHub link and the deployed app are what you must submit.",
+  "quotes": [
+   "All three deliverables are mandatory.",
+   "Explanation video (2 to 3 minutes)."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Most business problems call for fine-tuning first, since that is what adds knowledge at query time.",
+  "quotes": [
+   "RAG adds knowledge at query time. Fine-tuning changes model behaviour. Most business problems start with RAG."
+  ]
+ },
+ {
+  "ok": false,
+  "text": "Freshers ko FDE, solutions aur AI lead roles target karne chahiye.",
+  "quotes": [
+   "position yourself for FDE, solutions and AI lead roles"
+  ]
+ },
+ {
+  "ok": false,
+  "text": "The Accelerator costs nothing to join and you can complete it within a week.",
+  "quotes": [
+   "It is free and you can finish it in a week."
+  ]
+ }
+]

@@ -1,13 +1,26 @@
 // The gate every reply passes through. The model decides what to say; this decides what gets sent.
 import type { Cite, SourceDoc } from '../../contracts';
-import { around, documents, locate, people, planFees, planIn } from '../../knowledge/document';
+import { around, documents, locate, people } from '../../knowledge/document';
+import { checkDates, checkDurations, checkPlans, checkProgram } from './belongs';
 import { facts, isEnglish, isNegative, names, sentences, words } from './text';
 
 type Check = { ok: boolean; errors: string[]; cites: Cite[] };
 
-/** Asked about often, and in neither document. The tests confirm they are still absent in each new version. */
-export const ABSENT =
-  /\b(instal?l?ments?|emis?|refund\w*|money[ -]back|discounts?|scholarships?|record(?:ed|ing|ings)|lifetime|in (?:\d |two |three |four )?parts|optional)\b|किस्त/i;
+/** Asked about often. One counts as a gap only while neither document mentions it, so a new policy is used at once. */
+const OFTEN_ASKED = [
+  /\b(?:instal?l?ments?|emis?|in (?:\d |two |three |four )?parts)\b|किस्त/i,
+  /\b(?:refund\w*|money[ -]back)\b/i,
+  /\bdiscounts?\b/i,
+  /\bscholarships?\b/i,
+  /\brecord(?:ed|ing|ings)\b/i,
+  /\blifetime\b/i,
+  /\boptional\b/i,
+];
+const everything = Object.values(documents)
+  .flatMap((sections) => sections.map((section) => section.raw))
+  .join('\n');
+const GAPS = OFTEN_ASKED.filter((topic) => !topic.test(everything));
+export const isKnownGap = (text: string) => GAPS.some((topic) => topic.test(text));
 
 const COMMON = new Set(
   'alumnx ai labs lab fde ist gst accelerator i llm llms rag mcp whatsapp knowledge base assistant standard placement support plan mentorship personalised'.split(
@@ -42,11 +55,12 @@ export function checkClaim(text: string, quotes: string[], doc: SourceDoc, perso
     .join('\n');
   const said = deniedWords(text, personSaid);
 
-  if (ABSENT.test(text)) errors.push('the document does not cover this topic, so use "missing"');
+  if (isKnownGap(text)) errors.push('the document does not cover this topic, so use "missing"');
   errors.push(...checkFacts(text, quoted, lines, said));
   errors.push(...checkNames(text, located.map((l) => `${l.window}\n${l.cite.title}`).join('\n'), said));
   errors.push(...checkDirection(text, quoted, lines, said));
-  errors.push(...checkPlans(text, cites));
+  errors.push(...checkPlans(text, lines), ...checkProgram(text, cites));
+  errors.push(...checkDurations(text, lines), ...checkDates(text, lines));
   if (isEnglish(text) && !sharesWords(text, quoted) && !facts(text).length)
     errors.push('the quote is about something else');
   return { ok: !errors.length, errors, cites };
@@ -92,7 +106,7 @@ export function isSafeQuestion(text: string): boolean {
     !/[.!]\s/.test(text) &&
     !facts(text).length &&
     !PROMISE.test(text) &&
-    !ABSENT.test(text) &&
+    !isKnownGap(text) &&
     !EVERYONE.test(text)
   );
 }
@@ -165,8 +179,10 @@ const isKnown = (name: string, known: Set<string>, text: string) =>
   known.has(`${name}s`) ||
   text.toLowerCase().replace(/[\s-]/g, '').includes(name);
 
-const LIMITED = /\btop \d+|\bdeserving\b|\bonly\b|\blimited\b/i;
-const EVERYONE = /\b(every|everyone|everybody|all|each|anyone|always|sabko|sabhi)\b/i;
+const LIMITED =
+  /\btop \d+|\bdeserving\b|\bonly\b|\blimited\b|\beligible\b|\bif (?:you|they)(?:['’]re| are) \w+/i;
+const EVERYONE =
+  /\b(everyone|everybody|all|anyone|always|sabko|sabhi|(?:every|each)(?! (?:cohort|batch|day|week\w*|month|session)\b))\b/i;
 
 function checkDirection(text: string, quoted: string, lines: string, said: Set<string>): string[] {
   const errors: string[] = [];
@@ -189,26 +205,6 @@ function checkDirection(text: string, quoted: string, lines: string, said: Set<s
   }
   if (/\bonly\b/i.test(text) && !/\bonly\b|\blimited\b|: No\b|\bdeserving\b|\btop \d/i.test(lines))
     errors.push('the quote does not say "only"');
-  return errors;
-}
-
-function checkPlans(text: string, cites: Cite[]): string[] {
-  const errors: string[] = [];
-  for (const sentence of sentences(text)) {
-    const plans = planIn(sentence);
-    if (plans.length !== 1 || !planFees[plans[0]]) continue;
-    for (const amount of facts(sentence).filter((f) => f.startsWith('₹'))) {
-      const owner = Object.keys(planFees).find((p) => p !== plans[0] && planFees[p].includes(amount));
-      if (owner && !planFees[plans[0]].includes(amount))
-        errors.push(`${amount} is the ${owner} fee, not the ${plans[0]} fee`);
-    }
-  }
-  const aboutProgram = /\baccelerator\b|\bstandard plan\b|\bplacement (support|plan)\b|\bmentorship\b/i;
-  if (aboutProgram.test(text)) {
-    if (/\bfree\b/i.test(text)) errors.push('this program is not free');
-    if (!cites.some((c) => /^(1|2|3)(\.|$)/.test(c.section) || aboutProgram.test(c.text)))
-      errors.push('quote the part about that program');
-  }
   return errors;
 }
 
