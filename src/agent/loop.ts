@@ -22,6 +22,7 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
   let review: Review | undefined;
   let nudged = false; // asked once more after an answer with no function call
   let corrected = false; // asked once more after failing the source check
+  const rejected: string[] = [];
 
   // The extra step is only ever used by a correction.
   for (let step = 1; step <= MAX_STEPS + 1; step++) {
@@ -31,8 +32,8 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
         stage: corrected ? 'agent_retry' : 'agent',
         system: SYSTEM,
         contents,
-        maxOutput: 3000,
-        timeoutMs: 25_000,
+        maxOutput: 1500,
+        timeoutMs: 12_000, // a normal answer takes two seconds, so a stuck one is worth asking again soon
         signal: turn.signal,
         tools: { declarations: DECLARATIONS, only: corrected || step >= MAX_STEPS ? ['reply'] : undefined },
       },
@@ -71,6 +72,7 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
         contents.push({ role: 'user', parts: responses });
         continue;
       }
+      rejected.push(...latest.problems.flatMap((p) => p.errors));
       if (!latest.problems.length || corrected) break;
       log('reply_rejected', { turn: turn.turnId, blocks: latest.problems.length });
       corrected = true;
@@ -78,7 +80,9 @@ export async function runAgent(turn: AgentTurn): Promise<Reply> {
     }
     contents.push({ role: 'user', parts: responses });
   }
-  return assembleReply(review, tools);
+  const final = assembleReply(review, tools);
+  // Only the evaluation sees why a draft was refused. It is how the check and the instructions get better.
+  return spender.pool === 'eval' && rejected.length ? { ...final, rejected } : final;
 }
 
 /** A topic the model says is missing, unless we already know that neither document covers it. */

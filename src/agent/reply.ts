@@ -13,7 +13,7 @@ export function jobsReply({ text, ...jobs }: JobsResult, saved?: Reply['savedPre
 
 /** Everything that passed the check. Whatever failed twice is left out, and the person is told there is a gap. */
 export function assembleReply(review: Review | undefined, tools: ToolState): Reply {
-  const blocks = [...(review?.good ?? [])];
+  let blocks = [...(review?.good ?? [])];
   const isMissing = () => blocks.some((b) => b.source === 'missing');
   const { text, ...jobs } = tools.jobs ?? { text: '', jobs: [] };
   if (text && !blocks.some((b) => b.source === 'job')) {
@@ -21,10 +21,12 @@ export function assembleReply(review: Review | undefined, tools: ToolState): Rep
   }
   if ((!review || review.problems.length) && !isMissing()) {
     const answered = blocks.some((b) => b.source !== 'plain');
-    if (!answered) blocks.length = 0; // a question back, on its own, would read as if nothing went wrong
     const text = unprovenText(review?.lang ?? 'en', answered ? 'rest' : 'all');
     blocks.push({ source: 'missing', topic: 'that', text });
   }
+  // "I don't have that. Want to look at jobs?" The question only gets in the way of the contact below it.
+  if (isMissing() && blocks.every((b) => b.source === 'missing' || b.source === 'plain'))
+    blocks = blocks.filter((b) => b.source === 'missing');
   return {
     ...jobs,
     outcome: outcomeOf(blocks, !!tools.jobs),

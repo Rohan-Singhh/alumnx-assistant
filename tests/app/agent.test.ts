@@ -105,6 +105,16 @@ test('all passages are prepared in one request, and only once', async () => {
   await byMeaning('dates', '', { pool: 'public' });
   expect(gemini.embedRequests.sort((a, b) => b - a)).toEqual([chunks.length, 1, 1]);
 });
+test('the same question again needs no new search', async () => {
+  const searches = async () => (await db().query("select 1 from model_call where stage = 'search'")).rowCount;
+  await send('Is Standard cheaper than the other plan?');
+  const first = await searches();
+  await send('Is Standard cheaper than the other plan?');
+  expect(first).toBeGreaterThan(0);
+  conversationId = randomUUID();
+  await send('Is Standard cheaper than the other plan?');
+  expect((await searches())! - first!).toBeLessThanOrEqual(1);
+});
 test('a greeting costs no search', async () => {
   await send('hi');
   expect((await db().query("select 1 from model_call where stage = 'search'")).rowCount).toBe(0);
@@ -312,7 +322,7 @@ test('ratings and AI guesses stay apart, and changing a rating moves it', async 
 });
 test('tokens and cost add up from call to message to conversation to total', async () => {
   gemini.script.push(say(FALSE_FEE), say(TRUE_FEE));
-  const retried = await send('fee?');
+  const retried = await send('What is the fee, all in?'); // not asked before, so it has to be searched
   const resume = await send('', SAMPLE_RESUME);
   await db().query('update turn set label_after = now()');
   await labelDueTurns(5);

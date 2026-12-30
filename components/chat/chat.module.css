@@ -459,10 +459,18 @@
   font-size: 14.5px;
   transition:
     background 0.15s,
-    color 0.15s;
+    color 0.15s,
+    transform 0.12s;
 }
-.rate button:hover {
-  background: #fff;
+/* Only on an unchosen one, and never on touch, where a hover stays until the next tap. */
+@media (hover: hover) {
+  .rate button[aria-checked='false']:hover {
+    background: #fff;
+    border-color: var(--pine);
+  }
+}
+.rate button:active {
+  transform: scale(0.96);
 }
 .rate span {
   display: grid;

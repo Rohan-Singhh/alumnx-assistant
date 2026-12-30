@@ -15,9 +15,16 @@ export async function byMeaning(
   spender: Spender,
   signal?: AbortSignal,
 ): Promise<Chunk[]> {
-  const [closest] = await closestPassages([`${before} ${question}`.trim()], spender, signal);
+  const text = `${before} ${question}`.trim();
+  const known = recent.get(text);
+  if (known) return known;
+  const [closest] = await closestPassages([text], spender, signal);
+  if (recent.size >= 200) recent.delete(recent.keys().next().value!);
+  recent.set(text, closest);
   return closest;
 }
+/** Many people tap the same suggested question, and its answer needs the same passages. Kept only in memory. */
+const recent = new Map<string, Chunk[]>();
 
 /** The same for many questions in one request, which is what a test needs. */
 export async function closestPassages(

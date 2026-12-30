@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Reply, StreamEvent, Turn } from '../src/contracts';
+import type { CostDetail, Reply, StreamEvent, Turn } from '../src/contracts';
 import { kbVersion } from '../src/knowledge/document';
 
 type Question = {
@@ -87,6 +87,8 @@ async function run(q: Question) {
     nano += last.turn?.costNano ?? 0;
   }
   const reply = last.turn?.reply;
+  const cost = last.turn && (await fetch(`${base}/api/turns/${last.turn.id}/cost`, { headers: { cookie } }));
+  const steps = cost?.ok ? ((await cost.json()) as CostDetail).calls.map((c) => `${c.stage} ${c.ms}`) : [];
   const problems = reply ? grade(q, reply) : [`failed: ${last.error}`];
   return {
     id: q.id,
@@ -101,6 +103,8 @@ async function run(q: Question) {
     reply: reply?.blocks.map((b) => `[${b.source}] ${b.text}`),
     quotes: reply?.blocks.flatMap((b) => ('cites' in b ? b.cites.map((c) => c.text) : [])),
     ms: last.ms,
+    steps,
+    rejected: reply?.rejected,
     nano,
   };
 }
@@ -128,6 +132,8 @@ await Promise.all(
           reply: undefined,
           quotes: undefined,
           ms: 0,
+          steps: [],
+          rejected: undefined,
           nano: 0,
         })),
       );
@@ -162,6 +168,11 @@ for (const r of results.filter((x) => !x.passed))
   console.log(`${r.id} ${r.question}\n   ${r.problems.join('; ')}\n   ${r.reply?.join('\n   ') ?? ''}`);
 console.log(summary);
 console.log('A pass here means the right words are present. Read the replies marked "readBy" yourself.');
+if (only)
+  for (const r of results)
+    console.log(
+      `${r.id} ${r.ms}ms (${r.steps.join(', ')})\n   ${r.reply?.join('\n   ')}\n   ${r.rejected?.map((e) => `refused: ${e}`).join('\n   ') ?? ''}`,
+    );
 if (!only && !health.demo) {
   fs.mkdirSync(path.join(dir, 'results'), { recursive: true });
   fs.writeFileSync(

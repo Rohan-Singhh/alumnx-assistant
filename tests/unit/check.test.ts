@@ -140,3 +140,8 @@ test.each<[boolean, string, string[]]>([
 ])('belongs to the right thing, %s: %s', (ok, text, quotes) => {
   expect(checkClaim(text, quotes, 'kb', '')).toMatchObject({ ok });
 });
+test('"yes" is not an answer about something else', () => {
+  const text = 'Yes, the mentorship includes 6 months of priority support.';
+  expect(checkClaim(text, SUPPORT, 'kb', 'Does the mentorship last 6 months?').ok).toBe(false);
+  expect(checkClaim(text, SUPPORT, 'kb', 'Is there 6 months of support?').ok).toBe(true);
+});

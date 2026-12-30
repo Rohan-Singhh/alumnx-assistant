@@ -81,6 +81,8 @@ export type Reply = {
   savedPreference?: { key: 'city' | 'work_mode' | 'target_role'; value: string };
   showContact: boolean;
   askForResume?: boolean;
+  /** Why drafts were refused. Only in the evaluation's own chats. */
+  rejected?: string[];
   kbVersion: number;
 };
 

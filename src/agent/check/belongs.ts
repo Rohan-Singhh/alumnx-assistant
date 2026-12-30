@@ -124,7 +124,7 @@ const FOR_THE_WHOLE = (length: string) =>
   );
 
 /** "6 months priority support" does not say how long the mentorship is. */
-export function checkDurations(text: string, lines: string): string[] {
+export function checkDurations(text: string, lines: string, personSaid: string): string[] {
   const cells = lines.split(/\n|\|/);
   return sentences(text).flatMap((sentence) =>
     [...sentence.matchAll(LENGTH)].flatMap((m) => {
@@ -134,6 +134,10 @@ export function checkDurations(text: string, lines: string): string[] {
         ({ source }) => stated.length && stated.every((cell) => source.test(cell)),
       );
       if (!benefit) return [];
+      if (/^\W*(?:yes|haan|ji haan|हाँ)\b/i.test(sentence) && !benefit.claim.test(personSaid))
+        return [
+          `"yes" is wrong here: "${stated[0].trim()}" is not what they asked about. Say what it is for, and add a "missing" block for what they asked`,
+        ];
       return benefit.claim.test(sentence) && !FOR_THE_WHOLE(m[0]).test(sentence)
         ? []
         : [`the quote gives "${m[0]}" for something else: "${stated[0].trim()}"`];

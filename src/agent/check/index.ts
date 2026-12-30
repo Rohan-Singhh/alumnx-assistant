@@ -60,7 +60,7 @@ export function checkClaim(text: string, quotes: string[], doc: SourceDoc, perso
   errors.push(...checkNames(text, located.map((l) => `${l.window}\n${l.cite.title}`).join('\n'), said));
   errors.push(...checkDirection(text, quoted, lines, said));
   errors.push(...checkPlans(text, lines), ...checkProgram(text, cites));
-  errors.push(...checkDurations(text, lines), ...checkDates(text, lines));
+  errors.push(...checkDurations(text, lines, personSaid), ...checkDates(text, lines));
   if (isEnglish(text) && !sharesWords(text, quoted) && !facts(text).length)
     errors.push('the quote is about something else');
   return { ok: !errors.length, errors, cites };
