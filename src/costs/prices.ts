@@ -3,8 +3,8 @@
 type Price = { id: string; models: RegExp; from: string; input: number; cached: number; output: number };
 
 /**
- * Newest first, so a price change is one new line with its date. These came from several price trackers on
- * 30 Dec 2026, not from Google's own page, so check them there before relying on the totals.
+ * Newest first, so a price change is one new line with its date.
+ * Source: https://aistudio.google.com/docs/pricing, paid tier, read on 30 Dec 2026.
  */
 const PRICES: Price[] = [
   {

@@ -26,13 +26,14 @@ _Screenshots use a stand-in jobs portal. The companies are made up._
 
 ![Flowchart of the agent, its tools and the source check](docs/flowchart.png)
 
-The full plan, with failure cases and trade-offs, is in [docs/architecture.pdf](docs/architecture.pdf).
+The models, tools, system prompt, retrieval and cost are in [docs/architecture.pdf](docs/architecture.pdf).
 
 ```
-message > gate > claim the turn > agent (4 steps at most) > source check > save > reply
-          limits  one run per      answer, search_jobs,      one retry,            > label later
-          and cap  message          match_resume,             then "I don't
-                                    save_preference           have that"
+message > gate > find 5 passages > agent > source check > save > reply > label later
+
+gate           limits, spending cap, and one run per message
+agent          answers, or uses search_knowledge, search_jobs, match_resume or save_preference
+source check   one retry, then "I don't have that"
 
 resume  > read > search > filter > compare > rank      model: read, compare. code: the rest.
 ```
@@ -41,6 +42,7 @@ resume  > read > search > filter > compare > rank      model: read, compare. cod
 |---|---|
 | Agent loop, prompt and tools | `src/agent` |
 | Source check | `src/agent/check` |
+| Cutting and searching the Knowledge Base | `src/knowledge` |
 | Resume reading, portal client, ranking | `src/jobs` |
 | Prices and spending cap | `src/costs` |
 | Turns, sessions, limits | `src/platform` |
@@ -51,7 +53,9 @@ resume  > read > search > filter > compare > rank      model: read, compare. cod
 
 | Decision | Why | What I give up |
 |---|---|---|
-| Whole Knowledge Base in the prompt, no vector database | It is about 4,600 words. A search step could miss a fact | More input tokens, partly won back by caching. I would add retrieval once the document outgrows the prompt |
+| Send five passages, not the whole Knowledge Base | About 900 tokens a question instead of about 8,000. My first design sent everything; the customer asked for less, and they were right | The search can miss a passage, so there is a second look before any "I don't have that" |
+| No vector database | 51 passages fit in memory. Their vectors are kept in Postgres | It would need one with thousands of passages |
+| Gemini 3.1 Flash-Lite for every step | Code checks the facts and does the scoring, so a small model is enough | It may need the correction retry more often than a bigger one |
 | One agent, but fixed steps for a resume | Conversation is open-ended. Matching is the same five steps each time | The agent has less freedom, on purpose |
 | Check first, then send | WhatsApp shows "typing…" and then a whole message. That wait is where the check happens | The first word appears later than with streaming |
 | Refusals and greetings are written in code | They have nothing to quote, so nothing could check them | Less variety in wording |
@@ -68,6 +72,19 @@ Measured on claims I wrote, not on live traffic:
 | Fresh, on the first run | 8 of 10 | 10 of 10 |
 
 The two fresh misses led to new rules, and a code review found three more ways around the check, now closed and tested. A real quote can still be misread: the check compares numbers, names and yes or no, but it cannot understand a sentence. The 40 questions below cover that.
+
+## Does the search find the right passage?
+
+The Knowledge Base is cut at its own headings into 51 passages, about 160 tokens each. Two searches vote on the best five: one by words, one by meaning. Each passage also has a short list of the ways people ask about it, in `kb/search-hints.json`.
+
+| 50 questions written without seeing the search | Right passage in the top five |
+|---|---|
+| Keywords only | 27 |
+| Keywords, with hints | 38 |
+| Meaning only, with hints | 38 |
+| Both together | 45 |
+
+The search by meaning was measured with a small open model, multilingual-e5-small, because I had no Gemini key yet. It still has to be measured with Gemini Embedding 2. `npm run eval:retrieval` repeats the keyword part.
 
 ## 40 questions
 
@@ -113,7 +130,6 @@ The tests cover the source check, resume files, ranking, double taps, lost serve
 
 ## Limits I know about
 
-- Model prices came from search results on 29 Dec 2026 and still need checking on Google's page.
 - English is checked best. Hindi and Hinglish replies skip one of the rules.
 - Scanned resumes are refused, not read.
 - Job quality depends on how much each post says. With fewer than two listed skills, no score is shown.

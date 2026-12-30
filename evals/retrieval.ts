@@ -24,7 +24,7 @@ const unseen: Case[] = read('retrieval-fresh.json');
 for (const [name, cases] of Object.entries({
   'the 40 questions': planned,
   'worded differently': reworded,
-  'unseen, by someone else': unseen,
+  'written without seeing the search': unseen,
 })) {
   for (const limit of [3, 4, 5, 6]) {
     let tokens = 0;
@@ -36,7 +36,7 @@ for (const [name, cases] of Object.entries({
     console.log(
       `${name}, top ${limit}: ${cases.length - missed.length} of ${cases.length}, about ${Math.round(tokens / cases.length)} tokens`,
     );
-    if (limit === 5 && name !== 'unseen, by someone else')
+    if (limit === 5 && name !== 'written without seeing the search')
       for (const c of missed) console.log('   missed:', c.q, '|', c.needs.join(' + '));
   }
 }
