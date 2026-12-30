@@ -24,7 +24,12 @@ The assistant's refusals and greetings are written in code. They have nothing to
 
 ### Resume matching is not up to the agent
 
-The steps are the same every time, so there is nothing to decide. The score is 50 for skills, 25 for level, 15 for role and 10 for city. Those weights are a judgement, not something I measured. If a post lists fewer than two skills, no score is shown, because it would be a guess.
+The steps are the same every time, so there is nothing to decide. The score is 50 for skills, 25 for level, 15 for role and 10 for city. Those weights are a judgement, not something I measured.
+
+- If a post doesn't state something, such as the level, that part is left out and the rest is scaled to 100. The card says so: "58 of 75 points is scaled to 77".
+- If it names fewer than two skills, there is no score. Those jobs are listed separately, so they can't push out a job I could actually compare.
+- If nothing reaches 60, the three closest are shown as near misses.
+- "In Pune" and "only remote" are conditions. A job that doesn't say where it is doesn't count as Pune.
 
 ### One database and nothing else
 

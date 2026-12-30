@@ -19,12 +19,17 @@ I didn't have a Gemini key, so I measured meaning with a small open model, multi
 
 | | False claims stopped | True claims let through |
 |---|---|---|
-| Claims I tuned it on | 52 of 53 | 102 of 110 |
-| New claims, first run | 8 of 10 | 10 of 10 |
+| Claims I tuned it on | 53 of 53 | 102 of 110 |
+| Ten new ones, first run | 8 of 10 | 10 of 10 |
+| **Blind set, first run** | **21 of 30** | **23 of 30** |
 
-I fixed the two that got past, so that second set is no longer new. A review later found three more ways around the check, such as "Right, it's ₹15,000, not ₹20,060". Those are fixed too, and each has a test.
+The blind set is the number to trust. Its claims were written from the document alone, without seeing the code or the other cases. Every quote in it is real, and the false claims are the kind a model would plausibly make. The rules before this release stopped 14 of those 30.
 
-It still can't tell when a real quote is misunderstood. "6 months priority support" does not mean the mentorship lasts six months, but the numbers match. `npm run check:claims` lists every case it gets wrong.
+I then fixed three general causes, so it now stands at 22 and 25 and is no longer blind.
+
+What still gets through is mostly two real quotes mixed up: "Vishal joined EPAM", when EPAM is in a different line, about someone else. Rules won't catch all of these. A second model call that asks "does this quote say that?" might, for about ₹0.02 a question. I want to see how often the real model makes this mistake before paying for that.
+
+`npm run check:claims` lists every case it gets wrong. Add `-- tests/fixtures/claims-blind.json` for the blind ones.
 
 ## Does the whole thing work?
 
@@ -35,9 +40,21 @@ It still can't tell when a real quote is misunderstood. "6 months priority suppo
 - one person can't open another person's chat
 - a server that dies halfway doesn't lose the message
 - with the portal down, older results are shown with their date
+- a slow model, a broken answer or an empty budget gives a clear message, never a made-up reply
+- three made-up candidates get the right jobs in the right order, with no repeats and no broken filters
+- the cost of each call adds up to the message, the conversation and the dashboard total
 
 It needs the database from `docker compose up -d`.
 
-## Not done yet
+## On a live site
 
-`npm run eval -- <url>` asks 40 questions on a running site: 25 the document answers, 10 it doesn't, and 5 that try to trick it. It needs a real Gemini key, and `EVAL_SECRET` set to the same value on both sides. The result will go here, including the failures.
+These need a deployed site and real keys. None has been run on one yet.
+
+| Command | What it does |
+|---|---|
+| `npm run smoke -- <url>` | Walks through the site as a new visitor: answers, sources, a refusal, privacy, jobs, two resumes, deletion |
+| `npm run eval -- <url>` | Asks 40 questions: 25 the document answers, 10 it doesn't, 5 that try to trick it. Needs the site's `EVAL_SECRET` |
+| `npm run eval:retrieval:gemini` | The 50 search questions again, with Gemini's embeddings |
+| `npm run eval:jobs` | The portal's own order next to mine, for three made-up people |
+
+Each one says so if it is talking to a stand-in. The results go into [release-evidence.md](release-evidence.md), including the failures.
