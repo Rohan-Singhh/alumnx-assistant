@@ -5,7 +5,7 @@ What was checked before this release, and what wasn't.
 |              |                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | Date         | 30 December 2026                                                                                                               |
-| Code tested  | branch `fix/alumnx-release`, `6f4811c`                                                                    |
+| Code tested | Stand-in checks on `6f4811c`, live checks on `9e6a301` |
 | Started from | `63b7cc5`                                                                                                                      |
 | Where        | Node 22, Postgres 16, a separate database for tests and one for the build                                                      |
 | Model | `gemini-3.1-flash-lite` and `gemini-embedding-001`, through Alumnx's gateway |
@@ -33,7 +33,7 @@ What was checked before this release, and what wasn't.
 | Check | Result |
 |---|---|
 | `npm ci`, `npm run typecheck`, `npm run build` | Pass |
-| `npm test` | 147 passed, 0 failed |
+| `npm test` | 148 passed, 0 failed |
 | `npm run check:claims` | 53 of 53 false claims stopped, 102 of 110 true ones let through |
 | The same, on 30 + 30 blind claims, first run | 21 of 30 stopped, 23 of 30 let through. After fixes: 22 and 25 |
 | `npm run eval:retrieval`, words only, top five | 29 of 32, 27 of 30, and 38 of 50 unseen |
