@@ -63,15 +63,17 @@ export type JobCard = {
   matched: string[];
   missing: string[];
   reasons: string[];
-  /** Only when the portal listed at least two skills. Otherwise a number would be a guess. */
-  score?: Score & { total: number };
+  /** How well it fits, not the chance of being hired. A part the post doesn't state is left out, and the rest is scaled to 100. */
+  score?: Partial<Score> & { total: number };
+  /** From a resume search, but the post names fewer than two skills. A number would be a guess. */
+  unscored?: boolean;
 };
 
 export type Reply = {
   outcome: Outcome;
   blocks: Block[];
   jobs: JobCard[];
-  /** Jobs that fell short, shown only when nothing qualified. */
+  /** The scored jobs fell short. They are shown only because nothing qualified. */
   close?: boolean;
   removed?: { reason: string; count: number }[];
   /** Set when the portal was down and older results were used. */

@@ -29,8 +29,7 @@ let visitorId: string;
 beforeEach(async () => {
   await clear();
   gemini.script.length = 0;
-  portal.calls.length = 0;
-  portal.state.down = false;
+  portal.reset();
   visitorId = await newVisitor();
 });
 

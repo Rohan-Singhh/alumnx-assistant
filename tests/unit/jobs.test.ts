@@ -127,7 +127,21 @@ test.each<
   ['another Indian city', { location: 'Lucknow' }, { cities: ['Pune'] }, 'wrong_city'],
   ['a town we do not know', { location: 'Hosur, India' }, { cities: ['Pune'] }, 'wrong_city'],
   ['a town we do not know, when asked for', { location: 'Hosur, India' }, { cities: ['Hosur'] }, null],
-  ['only "India" is stated', { location: 'India' }, { cities: ['Pune'] }, null],
+  ['only "India" is stated', { location: 'India' }, { cities: ['Pune'] }, 'place_unknown'],
+  ['no place at all', { location: undefined }, { cities: ['Pune'] }, 'place_unknown'],
+  ['no place at all, remote asked', { location: undefined }, { cities: [], mode: 'remote' }, 'place_unknown'],
+  [
+    '"not a remote role" is not remote',
+    { location: 'Pune', description: 'This is not a remote role.' },
+    { cities: [], mode: 'remote' },
+    'wrong_mode',
+  ],
+  [
+    '"no remote" is not remote',
+    { location: 'On-site, no remote' },
+    { cities: [], mode: 'remote' },
+    'wrong_mode',
+  ],
   ['Paris', { location: 'Paris' }, { cities: [] }, 'outside_india'],
   ['Brazil', { location: 'São Paulo, Brazil' }, { cities: [] }, 'outside_india'],
 ])('place: %s', (_, job, wants, expected) => {
@@ -158,14 +172,30 @@ test('ranks by fit, shows five at most, and never pads', () => {
   expect(rank(Array(9).fill(good), me, { cities: [] }).top).toHaveLength(5);
   expect(rank([poor], me, { cities: [] })).toMatchObject({ top: [], close: [{ job: { title: 'Poor' } }] });
 });
-test('a portal that gives only titles still produces matches, without a made-up number', () => {
-  const r = rank(
-    [J({ location: undefined, roleFit: 1 }), J({ title: 'Chef', location: undefined, roleFit: 0 })],
+test('a vague post gets no number, and never hides the near misses', () => {
+  const vague = J({ title: 'Vague', roleFit: 1 });
+  const near = J({
+    title: 'Near',
+    experience: '2-4 years',
+    roleFit: 0.6,
+    needs: [need('a', 'yes'), need('b', 'no'), need('c', 'no'), need('d', 'no')],
+  });
+  const r = rank([vague, near, J({ title: 'Chef', roleFit: 0 })], { years: 3 }, { cities: [] });
+  expect(r.top).toEqual([]);
+  expect(r.close.map((x) => x.job.title)).toEqual(['Near']);
+  expect(r.unscored.map((x) => x.job.title)).toEqual(['Vague']);
+  expect(r.weak).toBe(1);
+});
+test('the total can be worked out from the points shown, also when a part is not stated', () => {
+  const needs = [need('a', 'yes'), need('b', 'yes'), need('c', 'no')];
+  const [all] = rank(
+    [J({ experience: '2-4 years', roleFit: 1, needs })],
     { years: 3 },
-    { cities: [] },
-  );
-  expect(r.top).toHaveLength(1);
-  expect(r.top[0].full).toBe(false);
+    { cities: ['Pune'] },
+  ).top;
+  expect(all.score).toEqual({ skills: 33, level: 25, role: 15, city: 10, total: 83 });
+  const [some] = rank([J({ roleFit: 1, needs })], { years: 3 }, { cities: ['Pune'] }).top;
+  expect(some.score).toEqual({ skills: 33, role: 15, city: 10, total: Math.round((58 / 75) * 100) });
 });
 
 const text = (t: string) => ({ content: [{ type: 'text', text: t }] });

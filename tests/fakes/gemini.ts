@@ -146,9 +146,12 @@ function structured(schema: Record<string, unknown>, text: string): unknown {
     };
   }
   if ('jobs' in schema) {
-    const mine = new Set(
-      (JSON.parse(text.match(/<person>(.*)<\/person>/)![1]) as { skills: string[] }).skills,
-    );
+    const person = JSON.parse(text.match(/<person>(.*)<\/person>/)![1]) as {
+      titles: string[];
+      skills: string[];
+    };
+    const mine = new Set(person.skills);
+    const field = person.titles[0]?.split(' ')[0].toLowerCase(); // "React Developer" works in React
     const posts = JSON.parse(text.match(/<jobs>(.*)<\/jobs>/s)![1]) as {
       n: number;
       title: string;
@@ -158,11 +161,12 @@ function structured(schema: Record<string, unknown>, text: string): unknown {
     return {
       jobs: posts.map((p) => ({
         n: p.n,
-        role: /backend|node|python|full stack/i.test(p.title)
-          ? 'same'
-          : /ai|software/i.test(p.title)
-            ? 'related'
-            : 'different',
+        role:
+          p.title.toLowerCase().includes(field) || /backend|node|python|full stack/i.test(p.title)
+            ? 'same'
+            : /ai|software/i.test(p.title)
+              ? 'related'
+              : 'different',
         needs: SKILLS.filter((s) => `${p.skills?.join(' ')} ${p.post}`.includes(s))
           .slice(0, 8)
           .map((s) => ({ skill: s, must: true, match: mine.has(s) ? 'yes' : 'no' })),

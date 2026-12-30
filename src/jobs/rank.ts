@@ -9,6 +9,7 @@ export const REASONS = {
   outside_india: 'outside India',
   wrong_mode: 'with a different way of working',
   wrong_city: 'in another city',
+  place_unknown: 'that don’t say where',
   too_senior: 'needing more experience',
   too_junior: 'for interns',
   weak_fit: 'that match weakly',
@@ -27,8 +28,10 @@ export function whyNot(job: Job, years: number, wants: Wants): Reason | null {
 export function placeProblem(job: Job, wants: Wants): Reason | null {
   const place = parsePlace(job);
   if (place.abroad) return 'outside_india';
-  if (wants.mode && wants.mode !== 'any' && place.mode !== wants.mode) return 'wrong_mode';
-  if (!wants.cities.length || place.mode === 'remote' || !place.names) return null;
+  if (wants.mode && wants.mode !== 'any' && place.mode !== wants.mode)
+    return place.mode ? 'wrong_mode' : 'place_unknown';
+  if (!wants.cities.length || place.mode === 'remote') return null;
+  if (!place.names) return 'place_unknown'; // "India" could be anywhere, so it isn't a yes
   const isThere = wants.cities.some(
     (city) => place.cities.includes(city) || place.names.includes(city.toLowerCase()),
   );
@@ -37,12 +40,14 @@ export function placeProblem(job: Job, wants: Wants): Reason | null {
 
 const POINTS = { yes: 1, close: 0.5, no: 0 };
 const SHOW_FROM = 60;
+const PARTS = ['skills', 'level', 'role', 'city'] as const;
 
-export type Ranked = { job: Compared; score: Score & { total: number }; full: boolean };
+export type Ranked = { job: Compared; score: Partial<Score> & { total: number }; full: boolean };
 
 /**
- * 50 points for skills, 25 for level, 15 for role, 10 for city. Only what the portal states is scored,
- * then scaled to 100. With fewer than two listed skills the result is not "full" and no number is shown.
+ * 50 points for skills, 25 for level, 15 for role, 10 for city. The weights are a judgement, not measured.
+ * A part the post doesn't state is left out, and the points for the rest are scaled to 100, so the total can always
+ * be worked out from the numbers shown. With fewer than two listed skills it is not "full", and no number is shown.
  */
 function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wants): Ranked {
   const level = parseLevel(job);
@@ -52,8 +57,8 @@ function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wan
   const parts: Partial<Score> = { role: job.roleFit ?? 0.5 };
   if (full) {
     const weight = (n: { must: boolean }) => (n.must ? 1 : 0.4);
-    const total = needs.reduce((sum, n) => sum + weight(n), 0);
-    parts.skills = needs.reduce((sum, n) => sum + weight(n) * POINTS[n.match], 0) / total;
+    const total = sum(needs.map(weight));
+    parts.skills = sum(needs.map((n) => weight(n) * POINTS[n.match])) / total;
   }
   if (level) {
     const over = level.max === null ? 0 : resume.years - level.max;
@@ -63,36 +68,36 @@ function score(job: Compared, resume: Pick<Resume, 'years' | 'city'>, wants: Wan
     const cities = wants.cities.length ? wants.cities : resume.city ? [resume.city] : [];
     parts.city = place.mode === 'remote' || place.cities.some((c) => cities.includes(c)) ? 1 : 0.5;
   }
-  const known = Object.keys(parts) as (keyof Score)[];
-  const possible = known.reduce((sum, k) => sum + SCORE_WEIGHTS[k], 0);
-  const points = known.reduce((sum, k) => sum + SCORE_WEIGHTS[k] * parts[k]!, 0);
-  const show = (k: keyof Score) => Math.round(SCORE_WEIGHTS[k] * (parts[k] ?? 0));
-  return {
-    job,
-    full,
-    score: {
-      skills: show('skills'),
-      level: show('level'),
-      role: show('role'),
-      city: show('city'),
-      total: Math.round((100 * points) / possible),
-    },
-  };
+  const known = PARTS.filter((k) => parts[k] !== undefined);
+  const points: Partial<Score> = {};
+  for (const k of known) points[k] = Math.round(SCORE_WEIGHTS[k] * parts[k]!);
+  return { job, full, score: { ...points, total: Math.round((100 * earned(points)) / possible(points)) } };
 }
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+export const earned = ({ skills = 0, level = 0, role = 0, city = 0 }: Partial<Score>) =>
+  skills + level + role + city;
+/** The most this post could have scored, given what it states. */
+export const possible = (points: Partial<Score>) =>
+  sum(PARTS.filter((k) => points[k] !== undefined).map((k) => SCORE_WEIGHTS[k]));
 
-/** The best five or fewer. If nothing qualifies, up to three near misses, marked as such. */
+/**
+ * Three separate groups: up to five matches; if there are none, up to three near misses; and up to three
+ * jobs for a fitting role whose post says too little to score. A vague post never takes the place of the others.
+ */
 export function rank(
   jobs: Compared[],
   resume: Pick<Resume, 'years' | 'city'>,
   wants: Wants,
-): { top: Ranked[]; close: Ranked[]; weak: number } {
+): { top: Ranked[]; close: Ranked[]; unscored: Ranked[]; weak: number } {
   const best = (a: Ranked, b: Ranked) =>
     b.score.total - a.score.total ||
-    b.score.skills - a.score.skills ||
+    (b.score.skills ?? 0) - (a.score.skills ?? 0) ||
     a.job.title.localeCompare(b.job.title);
   const all = jobs.map((job) => score(job, resume, wants)).sort(best);
-  const full = all.filter((r) => r.full && r.score.total >= SHOW_FROM);
-  const limited = all.filter((r) => !r.full && (r.job.roleFit ?? 0) >= 0.5);
-  const top = [...full, ...limited].slice(0, 5);
-  return { top, close: top.length ? [] : all.slice(0, 3), weak: all.length - full.length - limited.length };
+  const scored = all.filter((r) => r.full);
+  const top = scored.filter((r) => r.score.total >= SHOW_FROM).slice(0, 5);
+  const close = top.length ? [] : scored.slice(0, 3);
+  const vague = all.filter((r) => !r.full && (r.job.roleFit ?? 0) >= 0.5);
+  const good = scored.filter((r) => r.score.total >= SHOW_FROM).length;
+  return { top, close, unscored: vague.slice(0, 3), weak: all.length - good - close.length - vague.length };
 }

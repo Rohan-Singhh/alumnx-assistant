@@ -152,8 +152,13 @@ export function parsePlace(job: Job): Place {
   };
 }
 
+/** "Not a remote role" and "no remote" say the opposite of "remote", so they are taken out before looking for it. */
+const DENIED =
+  /\b(?:no|not|non|never|without|isn['’]t|don['’]t|doesn['’]t)\b[\s-]*(?:(?:an?|the|fully|100%|open|to|for|offer|allow|support|have|any)\s+)*(?:remote|hybrid|work from home|wfh)\b(?:\s+(?:role|position|job|work|working|opportunity)\b)?|\b(?:remote|hybrid|work from home|wfh)(?: work(?:ing)?| option)?\s+(?:is|are)\s+not\b/gi;
+
 /** The location field decides. The description counts only when it is plainly about this job, not "hybrid search". */
-function modeOf(location: string, about: string): Place['mode'] {
+function modeOf(place: string, post: string): Place['mode'] {
+  const [location, about] = [place, post].map((text) => text.replace(DENIED, ' '));
   if (/\bhybrid\b/i.test(location)) return 'hybrid';
   if (/\bremote\b|work from home|\bwfh\b|\banywhere\b/i.test(location)) return 'remote';
   if (/\bhybrid (role|work|working|model|mode|position|job|setup)\b/i.test(about)) return 'hybrid';
@@ -163,5 +168,5 @@ function modeOf(location: string, about: string): Place['mode'] {
     )
   )
     return 'remote';
-  return location ? 'office' : null;
+  return place ? 'office' : null;
 }

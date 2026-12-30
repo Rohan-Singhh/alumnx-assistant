@@ -10,7 +10,10 @@ import { savePreference } from './preferences';
 import type { FunctionCall } from './provider';
 
 const filters = {
-  city: z.string().optional().describe('Only if the person asked for a city'),
+  city: z
+    .string()
+    .optional()
+    .describe('Only if the person asked for a city. "any" if they want to look everywhere'),
   work_mode: z
     .enum(['remote', 'office', 'hybrid', 'any'])
     .optional()

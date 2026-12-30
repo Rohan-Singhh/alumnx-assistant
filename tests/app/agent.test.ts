@@ -5,8 +5,10 @@ import * as gemini from '../fakes/gemini';
 import * as portal from '../fakes/portal';
 import type { Reply } from '../../src/contracts';
 import { SAMPLE_RESUME } from '../../src/jobs/sample';
+import { limits } from '../../src/platform/config';
 import { runTurn } from '../../src/platform/run-turn';
-import { getTurn } from '../../src/platform/queries';
+import { getCost, getTurn, setRating } from '../../src/platform/queries';
+import { costOf, priceFor } from '../../src/costs/prices';
 import { claimTurn } from '../../src/platform/turns';
 import { labelDueTurns } from '../../src/labels/process';
 import { loadDashboard } from '../../src/dashboard/load';
@@ -28,8 +30,7 @@ beforeEach(async () => {
   await clear();
   gemini.script.length = 0;
   gemini.requests.length = 0;
-  portal.calls.length = 0;
-  portal.state.down = false;
+  portal.reset();
   visitorId = await newVisitor();
   conversationId = randomUUID();
 });
@@ -85,6 +86,18 @@ test('looks a second time, in code, before saying it does not know', async () =>
   await send('What does Standard cost?');
   expect(gemini.requests).toHaveLength(2);
   expect(JSON.stringify(gemini.requests[1].contents.at(-1))).toContain('Kondapur');
+});
+test.each(['Tuition?', 'फीस कितनी है?', 'kitna paisa lagega'])(
+  'a short question that shares no word with the document is still searched by meaning: %s',
+  async (question) => {
+    gemini.script.push(say(TRUE_FEE));
+    await send(question);
+    expect(JSON.stringify(gemini.requests[0])).toContain('<passage ');
+  },
+);
+test('a greeting costs no search', async () => {
+  await send('hi');
+  expect((await db().query("select 1 from model_call where stage = 'search'")).rowCount).toBe(0);
 });
 test('a topic known to be in neither document needs no second look', async () => {
   gemini.script.push(say({ source: 'missing', topic: 'refunds' }));
@@ -229,6 +242,79 @@ test('what someone said in an earlier chat reaches the model in a new one', asyn
   conversationId = randomUUID();
   await send('What did I tell you about me?');
   expect(JSON.stringify(gemini.requests.at(-1)!.contents)).toContain('Java developer with 5 years');
+});
+
+test('a city that was asked for is never quietly widened', async () => {
+  const { reply } = await send('Any Excel jobs in Pune?');
+  expect(reply.jobs).toEqual([]);
+  expect(reply.blocks[0].text).toMatch(/No jobs for “excel” in Pune or remote right now.*widen/);
+  expect(reply.removed).toContainEqual({ reason: 'in another city', count: 1 });
+});
+test('an answer from the portal we cannot read is an outage, not "no jobs"', async () => {
+  portal.state.answer = 'Something went sideways in the search service, and here is a long message about it';
+  expect((await send('Any React jobs in Pune?')).reply.blocks[0].text).toMatch(/isn’t answering/);
+});
+test('a slow portal is given up on', async () => {
+  const { portalMs } = limits;
+  Object.assign(limits, { portalMs: 200 });
+  portal.state.delayMs = 1000;
+  expect((await send('Any React jobs in Pune?')).reply.blocks[0].text).toMatch(/isn’t answering/);
+  Object.assign(limits, { portalMs });
+});
+test('a model that takes too long, or answers nonsense, fails in a way that can be tried again', async () => {
+  const { chatMs } = limits;
+  Object.assign(limits, { chatMs: 200 });
+  gemini.script.push({ delayMs: 800, parts: say(TRUE_FEE) });
+  expect((await send('fee?')).turn.error).toEqual({ code: 'deadline', retryable: true });
+  Object.assign(limits, { chatMs });
+  gemini.script.push([{ text: 'not json' }]);
+  const { turn } = await send('', SAMPLE_RESUME);
+  expect(turn).toMatchObject({ status: 'failed', error: { retryable: true } });
+  expect(portal.calls).toEqual([]);
+});
+
+test('ratings and AI guesses stay apart, and changing a rating moves it', async () => {
+  const ask = async () => (await send('What does Standard cost?')).turn.id;
+  const [a, b, c] = [await ask(), await ask(), await ask()];
+  await ask(); // nobody rates this one
+  await setRating(a, visitorId, 'happy');
+  await setRating(b, visitorId, 'neutral');
+  await setRating(c, visitorId, 'not_happy');
+  await db().query('update turn set label_after = now()');
+  expect(await labelDueTurns(10)).toBe(4);
+  const moods = async () => {
+    const { human, ai, agreement } = await loadDashboard('week', visitorId);
+    return { human, ai, agreement: agreement.both };
+  };
+  const ai = { happy: 0, neutral: 1, not_happy: 0 };
+  expect(await moods()).toEqual({ human: { happy: 1, neutral: 1, not_happy: 1 }, ai, agreement: 3 });
+  await setRating(c, visitorId, 'happy');
+  expect(await moods()).toEqual({ human: { happy: 2, neutral: 1, not_happy: 0 }, ai, agreement: 3 });
+});
+test('tokens and cost add up from call to message to conversation to total', async () => {
+  gemini.script.push(say(FALSE_FEE), say(TRUE_FEE));
+  const retried = await send('fee?');
+  const resume = await send('', SAMPLE_RESUME);
+  await db().query('update turn set label_after = now()');
+  await labelDueTurns(5);
+  let spent = 0;
+  for (const [turn, stages] of [
+    [retried.turn, ['search', 'agent', 'agent_retry', 'label']],
+    [resume.turn, ['resume_read', 'job_compare', 'label']],
+  ] as const) {
+    const cost = (await getCost(turn.id, visitorId))!;
+    expect(new Set(cost.calls.map((c) => c.stage))).toEqual(new Set(stages));
+    for (const c of cost.calls) {
+      const price = priceFor(c.model, '2026-12-31');
+      expect(c.costNano).toBe(costOf(price, c));
+    }
+    spent += cost.turnNano;
+    expect((await getTurn(turn.id, visitorId))!.costNano).toBe(cost.turnNano);
+  }
+  const board = await loadDashboard('week', visitorId);
+  expect(board.conversations[0].nano).toBe(spent);
+  expect(board.cost.reduce((sum, c) => sum + c.nano, 0)).toBe(spent);
+  expect(board.daily.reduce((sum, d) => sum + d.nano, 0)).toBe(spent);
 });
 
 test('labels use the next message, and the dashboard hides other people’s text', async () => {

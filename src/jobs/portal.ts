@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { config } from '../platform/config';
+import { config, limits } from '../platform/config';
 import { db } from '../platform/db';
 import { errorTag, log } from '../platform/log';
 import { readJobs, type ToolResult } from './adapter';
@@ -13,7 +13,6 @@ const SEARCH_TOOLS = ['search_jobs_by_keyword', 'search_jobs_by_resume'] as cons
 type SearchTool = (typeof SEARCH_TOOLS)[number];
 const isAllowed = (name: unknown) => (SEARCH_TOOLS as readonly unknown[]).includes(name);
 const CONNECT_MS = 6000;
-const SEARCH_MS = 12_000;
 
 /** Second lock. The portal also has post_job, which creates a real listing, so every outgoing request is checked too. */
 const guardedFetch: typeof fetch = async (url, init) => {
@@ -128,8 +127,8 @@ async function ask(tool: SearchTool, text: string): Promise<Job[] | null> {
     try {
       const { client, argument } = await session(url);
       const result = await client.callTool({ name: tool, arguments: { [argument[tool]]: text } }, undefined, {
-        timeout: SEARCH_MS,
-        maxTotalTimeout: SEARCH_MS,
+        timeout: limits.portalMs,
+        maxTotalTimeout: limits.portalMs,
       });
       const { shape, jobs } = readJobs(result as ToolResult);
       log('portal', { tool, shape, count: jobs.length, ms: Date.now() - started });

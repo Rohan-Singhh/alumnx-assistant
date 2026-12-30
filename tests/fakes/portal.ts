@@ -22,7 +22,12 @@ const job = (
   url: `https://alumnx.com/jobs/example-${id}`,
   description: `${title} at ${company}. We need ${skills.join(', ')}. ${experience} experience. ${extra}`,
 });
-export const JOBS = [
+export type PortalJob = Omit<ReturnType<typeof job>, 'url' | 'location' | 'experience'> & {
+  url?: string;
+  location?: string;
+  experience?: string;
+};
+export const JOBS: PortalJob[] = [
   job(1, 'Backend Engineer, Node.js', 'Neem Logistics (made up)', 'Hyderabad, India', '2-4 years', [
     'Node.js',
     'TypeScript',
@@ -76,15 +81,22 @@ export const JOBS = [
   ]),
 ];
 export const calls: string[] = [];
-export const state = { down: false };
+/** `jobs` replaces the list, `answer` replaces every result, and `delayMs` makes it slow. */
+export const state: { down: boolean; jobs?: PortalJob[]; answer?: string; delayMs?: number } = {
+  down: false,
+};
+export const reset = () => {
+  calls.length = 0;
+  Object.assign(state, { down: false, jobs: undefined, answer: undefined, delayMs: undefined });
+};
 
 function create() {
   const server = new McpServer({ name: 'fake-jobs', version: '1.0.0' });
-  const answer = (list: typeof JOBS) => ({
-    content: [
-      { type: 'text' as const, text: list.length ? JSON.stringify({ jobs: list }) : 'No jobs found.' },
-    ],
-  });
+  const answer = async (list: PortalJob[]) => {
+    await new Promise((resolve) => setTimeout(resolve, state.delayMs ?? 0));
+    const text = state.answer ?? (list.length ? JSON.stringify({ jobs: list }) : 'No jobs found.');
+    return { content: [{ type: 'text' as const, text }] };
+  };
   server.registerTool(
     'search_jobs_by_keyword',
     { inputSchema: { keyword: z.string() } },
@@ -92,7 +104,9 @@ function create() {
       calls.push(`keyword:${keyword}`);
       const words = keyword.toLowerCase().split(/\s+/);
       return answer(
-        JOBS.filter((j) => words.some((w) => `${j.title} ${j.description}`.toLowerCase().includes(w))),
+        (state.jobs ?? JOBS).filter((j) =>
+          words.some((w) => `${j.title} ${j.description}`.toLowerCase().includes(w)),
+        ),
       );
     },
   );
@@ -101,7 +115,7 @@ function create() {
     { inputSchema: { resume_text: z.string() } },
     async ({ resume_text }) => {
       calls.push(`resume:${resume_text}`);
-      return answer(JOBS);
+      return answer(state.jobs ?? JOBS);
     },
   );
   server.registerTool('post_job', { inputSchema: { title: z.string() } }, async () => {

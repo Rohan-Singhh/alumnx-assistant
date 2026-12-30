@@ -83,6 +83,12 @@ function withoutRepeats(jobs: Job[]): Job[] {
   });
 }
 
+const counted = (removed: Map<Reason, number>) =>
+  [...removed]
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([reason, count]) => ({ reason: REASONS[reason], count }));
+
 /** Steps three to five: filter, compare, rank. */
 async function shortlist(
   found: Found,
@@ -106,18 +112,18 @@ async function shortlist(
 
   if (promising.length) ctx.onStage('comparing');
   const compared = await compareJobs(promising, resume, wants.role, ctx.spender, ctx.signal);
-  const { top, close, weak } = rank(compared, resume, wants);
-  const shown = top.length ? top : close;
-  remove('weak_fit', possible.length - promising.length + weak - close.length);
+  const { top, close, unscored, weak } = rank(compared, resume, wants);
+  const shown = [...top, ...close, ...unscored];
+  remove('weak_fit', possible.length - promising.length + weak);
 
   return {
-    text: shortlistSummary({ top: top.length, close: close.length, checked: found.jobs.length }, wants),
+    text: shortlistSummary(
+      { top: top.length, close: close.length, unscored: unscored.length, checked: found.jobs.length },
+      wants,
+    ),
     jobs: shown.map((ranked, i) => matchedCard(ranked, resume, `J${ctx.nextRef + i}`)),
-    close: !top.length && close.length > 0,
-    removed: [...removed]
-      .filter(([, count]) => count > 0)
-      .sort((a, b) => b[1] - a[1])
-      .map(([reason, count]) => ({ reason: REASONS[reason], count })),
+    close: close.length > 0,
+    removed: counted(removed),
     jobsSavedAt: found.isSavedCopy ? found.fetchedAt.toISOString() : undefined,
   };
 }
@@ -144,7 +150,7 @@ function overlap(job: Job, resume: Resume, wants: Wants): number {
 }
 const SENIORITY = /^(senior|junior|lead|intern)$/;
 
-/** "React jobs in Pune". Needs no resume and no model. */
+/** "React jobs in Pune". Needs no resume and no model. If nothing fits, it says so and never shows something else. */
 export async function searchJobs(
   query: { keyword: string; city?: string; mode?: WorkMode },
   ctx: JobsContext,
@@ -152,17 +158,24 @@ export async function searchJobs(
   ctx.onStage('searching');
   const found = await searchByKeyword(query.keyword);
   if (!found) return PORTAL_DOWN;
-  const city = query.city && (cityOf(query.city) ?? query.city);
+  const city = query.city && !/^any/i.test(query.city) ? (cityOf(query.city) ?? query.city) : undefined;
   const wants: Wants = { cities: city ? [city] : [], mode: query.mode };
 
-  const abroad = found.jobs.filter((job) => parsePlace(job).abroad).length;
-  const open = found.jobs.filter((job) => job.url && !parsePlace(job).abroad);
-  const fits = open.filter((job) => !placeProblem(job, wants));
-  fits.sort((a, b) => Number(!parsePlace(a).mode) - Number(!parsePlace(b).mode)); // "place not stated" goes last
+  const removed = new Map<Reason, number>();
+  const fits = withoutRepeats(found.jobs).filter((job) => {
+    const reason = job.url ? placeProblem(job, wants) : 'no_link';
+    if (reason) removed.set(reason, (removed.get(reason) ?? 0) + 1);
+    return !reason;
+  });
+  const isThere = (job: Job) => !!city && parsePlace(job).mode !== 'remote';
+  fits.sort((a, b) => Number(isThere(b)) - Number(isThere(a)) || Number(!a.location) - Number(!b.location));
+  const elsewhere = ELSEWHERE.reduce((sum, reason) => sum + (removed.get(reason) ?? 0), 0);
   return {
-    text: searchSummary({ ...query, city }, fits.length, open.length),
-    jobs: (fits.length ? fits : open).slice(0, 5).map((job, i) => searchCard(job, `J${ctx.nextRef + i}`)),
-    removed: abroad ? [{ reason: REASONS.outside_india, count: abroad }] : undefined,
+    text: searchSummary({ ...query, city }, fits.length, elsewhere),
+    jobs: fits.slice(0, 5).map((job, i) => searchCard(job, `J${ctx.nextRef + i}`)),
+    removed: counted(removed),
     jobsSavedAt: found.isSavedCopy ? found.fetchedAt.toISOString() : undefined,
   };
 }
+/** Left out only because of the city or way of working asked for, so a wider search would show them. */
+const ELSEWHERE: Reason[] = ['wrong_city', 'wrong_mode', 'place_unknown'];

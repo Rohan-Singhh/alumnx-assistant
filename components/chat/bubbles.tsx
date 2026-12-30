@@ -150,9 +150,26 @@ export function ReplyBubble({
             {dayLabel(reply.jobsSavedAt).toLowerCase()}, {clock(reply.jobsSavedAt)}.
           </p>
         )}
-        {reply.jobs.map((j) => (
-          <Job key={j.id} job={j} close={reply.close} animate={animate} />
-        ))}
+        {reply.jobs
+          .filter((j) => !j.unscored)
+          .map((j) => (
+            <Job key={j.id} job={j} close={reply.close} animate={animate} />
+          ))}
+        {reply.jobs.some((j) => j.score) && (
+          <p className={styles.removed}>
+            The number is how well a job fits your resume, not your chance of getting it.
+          </p>
+        )}
+        {reply.jobs.some((j) => j.unscored) && (
+          <>
+            <p className={styles.group}>Too little detail to score</p>
+            {reply.jobs
+              .filter((j) => j.unscored)
+              .map((j) => (
+                <Job key={j.id} job={j} animate={animate} />
+              ))}
+          </>
+        )}
         {!!reply.removed?.length && (
           <p className={styles.removed}>
             Left out:{' '}
@@ -232,6 +249,8 @@ const PARTS = [
   ['role', 'Role'],
   ['city', 'City'],
 ] as const;
+const partText = (points: number | undefined, key: keyof typeof SCORE_WEIGHTS) =>
+  points === undefined ? '–' : `${points}/${SCORE_WEIGHTS[key]}`;
 function Job({ job, close, animate }: { job: JobCard; close?: boolean; animate: boolean }) {
   return (
     <article className={styles.job}>
@@ -243,7 +262,7 @@ function Job({ job, close, animate }: { job: JobCard; close?: boolean; animate: 
         {job.score && (
           <p className={styles.total}>
             <b>{job.score.total}</b>
-            <span>{close ? 'not a match' : 'fit'}</span>
+            <span>{close ? 'near miss' : 'fit'}</span>
           </p>
         )}
       </header>
@@ -251,23 +270,19 @@ function Job({ job, close, animate }: { job: JobCard; close?: boolean; animate: 
         <div
           className={styles.fit}
           role="img"
-          aria-label={PARTS.map(([key, name]) => `${name} ${job.score![key]} of ${SCORE_WEIGHTS[key]}`).join(
-            ', ',
-          )}
+          aria-label={PARTS.map(([key, name]) => `${name} ${partText(job.score![key], key)}`).join(', ')}
         >
           {PARTS.map(([key, name], i) => (
             <div key={key} style={{ flexGrow: SCORE_WEIGHTS[key] }}>
               <span>
                 <motion.i
                   initial={animate ? { scaleX: 0 } : false}
-                  animate={{ scaleX: job.score![key] / SCORE_WEIGHTS[key] }}
+                  animate={{ scaleX: (job.score![key] ?? 0) / SCORE_WEIGHTS[key] }}
                   transition={{ duration: 0.5, delay: 0.15 + i * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
                 />
               </span>
               <b>{name}</b>
-              <em>
-                {job.score![key]}/{SCORE_WEIGHTS[key]}
-              </em>
+              <em>{partText(job.score![key], key)}</em>
             </div>
           ))}
         </div>

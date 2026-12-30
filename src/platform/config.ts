@@ -40,6 +40,7 @@ export const limits = {
   attemptsPerTurn: 3,
   chatMs: 90_000,
   resumeMs: 150_000,
+  portalMs: 12_000,
   messagesPerMinute: 12,
   /** Per IP address and day. A chat message counts 1, a resume run counts 4. */
   ipUnitsPerDay: Number(process.env.IP_UNITS_PER_DAY ?? 80),
