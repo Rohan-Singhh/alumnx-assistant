@@ -7,7 +7,7 @@ import path from 'node:path';
 import { words } from '../src/agent/check/text';
 import { chunks } from '../src/knowledge/chunks';
 import { byKeywords } from '../src/knowledge/keywords';
-import { byMeaning } from '../src/knowledge/meaning';
+import { closestPassages } from '../src/knowledge/meaning';
 import { combine, PASSAGES } from '../src/knowledge/search';
 import { config } from '../src/platform/config';
 import { db } from '../src/platform/db';
@@ -55,14 +55,16 @@ function keywordsOnly() {
 
 /** Each search on its own and both together, in the way the app combines them. A failed call stops the run. */
 async function withGemini() {
-  if (config.geminiBaseUrl) throw new Error('GEMINI_BASE_URL is set, so this would measure the stand-in');
+  if (config.isDemo) throw new Error('This is demo mode, so it would measure the stand-in');
   console.log(`${config.embeddingModel}, all needed passages in the top ${PASSAGES}:`);
   for (const [name, cases] of Object.entries(sets)) {
     const found = { words: 0, meaning: 0, both: 0 };
     const missed: Case[] = [];
-    for (const c of cases) {
+    const asked = cases.map((c) => `${c.before ?? ''} ${c.q}`.trim());
+    const closest = await closestPassages(asked, { pool: 'eval' });
+    for (const [i, c] of cases.entries()) {
       const words = byKeywords(c.q, c.before);
-      const meaning = await byMeaning(c.q, c.before ?? '', { pool: 'eval' });
+      const meaning = closest[i];
       const covers = (list: typeof chunks) =>
         c.needs.every((need) => list.slice(0, PASSAGES).some((chunk) => has(chunk.text, need)));
       if (covers(words)) found.words++;

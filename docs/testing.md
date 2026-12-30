@@ -13,7 +13,7 @@ Fifty questions, written without looking at the search code. A question counts o
 
 Hints are the ways people ask about a passage ("how much", "kitna"), kept in `kb/search-hints.json`.
 
-I didn't have a Gemini key, so I measured meaning with a small open model, multilingual-e5-small. The app uses Gemini Embedding 2, and I still have to repeat this with it. `npm run eval:retrieval` reruns the words part.
+I didn't have a Gemini key, so I measured meaning with a small open model, multilingual-e5-small. The app uses `gemini-embedding-001`, and I still have to repeat this with it. `npm run eval:retrieval` reruns the words part.
 
 ## Does the source check stop false claims?
 

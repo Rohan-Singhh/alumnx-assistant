@@ -42,6 +42,7 @@ export async function generate(request: Request, spender: Spender): Promise<Answ
   } catch (error) {
     if (request.signal?.aborted || !isTemporary(error)) throw asAppError(error);
     log('model_retry', { stage: request.stage, error: errorTag(error) });
+    if (error instanceof ApiError && error.status === 429) await new Promise((r) => setTimeout(r, 2000));
     try {
       return await call(config.model, request, spender);
     } catch (again) {
@@ -111,23 +112,33 @@ async function call(model: string, r: Request, spender: Spender): Promise<Answer
   });
 }
 
-/** The meaning of a text, as a list of numbers. */
-export async function embed(text: string, spender: Spender, signal?: AbortSignal): Promise<number[]> {
+/**
+ * The meaning of each text, as a list of numbers. All of them go in one request, because the gateway allows
+ * 30 a minute and there are 51 passages.
+ */
+export async function embed(
+  texts: string[],
+  purpose: 'question' | 'passage',
+  spender: Spender,
+  signal?: AbortSignal,
+): Promise<number[][]> {
   const model = config.embeddingModel;
-  const tokens = Math.ceil(text.length / 4); // this endpoint does not report usage
+  const tokens = Math.ceil(texts.join('').length / 4); // this endpoint does not report usage
   return withBudget({ ...spender, stage: 'search', model, maxInput: tokens, maxOutput: 0 }, async () => {
-    const timeout = AbortSignal.timeout(5000);
+    const timeout = AbortSignal.timeout(purpose === 'question' ? 5000 : 20_000);
     const response = await gemini().models.embedContent({
       model,
-      contents: text,
+      contents: texts,
       config: {
+        taskType: purpose === 'question' ? 'QUESTION_ANSWERING' : 'RETRIEVAL_DOCUMENT',
         outputDimensionality: 768,
         abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       },
     });
-    const vector = response.embeddings?.[0]?.values;
-    if (!vector?.length) throw new AppError('model_down', 'no embedding came back');
-    return { value: vector, usage: { input: tokens, cached: 0, output: 0, thinking: 0 } };
+    const vectors = (response.embeddings ?? []).map((e) => e.values ?? []);
+    if (vectors.length !== texts.length || vectors.some((v) => !v.length))
+      throw new AppError('model_down', 'not every text got an embedding');
+    return { value: vectors, usage: { input: tokens, cached: 0, output: 0, thinking: 0 } };
   });
 }
 

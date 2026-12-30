@@ -8,6 +8,7 @@ const env = {
   ...process.env,
   DATABASE_URL: process.env.DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/assistant',
   SESSION_SECRET: 'only-for-the-local-demo',
+  DEMO: 'yes',
   GEMINI_API_KEY: 'none',
   GEMINI_BASE_URL: gemini.url,
   ALUMNX_MCP_URL: portal.url,

@@ -25,7 +25,7 @@ const Result = z.object({
               .describe('yes: on the resume. close: a near equivalent is. no: neither.'),
           }),
         )
-        .describe('At most 8, most important first. Empty if the post names none.'),
+        .describe('At most 6, most important first. Empty if the post names none.'),
     }),
   ),
 });
@@ -63,7 +63,7 @@ export async function compareJobs(
         },
       ],
       schema: z.toJSONSchema(Result),
-      maxOutput: 7000,
+      maxOutput: 4000, // the hunt's gateway allows 4,096
       timeoutMs: 25_000,
       signal,
     },
@@ -77,7 +77,7 @@ export async function compareJobs(
     const post = normal(`${job.title} ${job.skills?.join(' ') ?? ''} ${job.description ?? ''}`);
     const needs = result.needs
       .filter((n) => normal(n.skill) && post.includes(normal(n.skill)))
-      .slice(0, 8)
+      .slice(0, 6)
       .map((n) => ({
         ...n,
         match:

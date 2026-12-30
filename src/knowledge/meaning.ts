@@ -15,6 +15,16 @@ export async function byMeaning(
   spender: Spender,
   signal?: AbortSignal,
 ): Promise<Chunk[]> {
+  const [closest] = await closestPassages([`${before} ${question}`.trim()], spender, signal);
+  return closest;
+}
+
+/** The same for many questions in one request, which is what a test needs. */
+export async function closestPassages(
+  questions: string[],
+  spender: Spender,
+  signal?: AbortSignal,
+): Promise<Chunk[][]> {
   ready ??= loadVectors(spender).catch((error) => {
     ready = undefined; // try again next time
     throw error;
@@ -22,39 +32,43 @@ export async function byMeaning(
   const [passages, asked] = await Promise.all([
     ready,
     embed(
-      `task: question answering | query: ${before ? `${before} ` : ''}${question}`.slice(0, 1500),
+      questions.map((q) => q.slice(0, 1500)),
+      'question',
       spender,
       signal,
     ),
   ]);
-  return chunks
-    .map((chunk, i) => ({ chunk, closeness: cosine(asked, passages[i]) }))
-    .sort((a, b) => b.closeness - a.closeness)
-    .map(({ chunk }) => chunk);
+  return asked.map((vector) =>
+    chunks
+      .map((chunk, i) => ({ chunk, closeness: cosine(vector, passages[i]) }))
+      .sort((a, b) => b.closeness - a.closeness)
+      .map(({ chunk }) => chunk),
+  );
 }
 
 /** Fifty passages fit in memory, so this needs no vector database. Only new or changed ones are sent to the model. */
 async function loadVectors(spender: Spender): Promise<number[][]> {
-  const texts = chunks.map((c) => `title: ${c.path} | text: ${c.hints}\n${c.text}`);
+  const texts = chunks.map((c) => `${c.path}\n${c.hints}\n${c.text}`);
   const keys = texts.map((text) =>
     createHash('sha256').update(`${config.embeddingModel}\n${text}`).digest('hex'),
   );
   const { rows } = await db().query('select key, vector from passage_vector where key = any($1)', [keys]);
   const known = new Map<string, number[]>(rows.map((row) => [row.key, row.vector]));
-  // The cost of preparing the documents belongs to nobody's conversation.
-  const indexing: Spender = { pool: spender.pool };
   const missing = keys.map((key, i) => ({ key, text: texts[i] })).filter(({ key }) => !known.has(key));
-  for (let i = 0; i < missing.length; i += 10) {
-    await Promise.all(
-      missing.slice(i, i + 10).map(async ({ key, text }) => {
-        const vector = await embed(text, indexing);
-        known.set(key, vector);
-        await db().query('insert into passage_vector (key, vector) values ($1, $2) on conflict do nothing', [
-          key,
-          vector,
-        ]);
-      }),
+  if (missing.length) {
+    // The cost of preparing the documents belongs to nobody's conversation.
+    const vectors = await embed(
+      missing.map((m) => m.text),
+      'passage',
+      { pool: spender.pool },
     );
+    for (const [i, { key }] of missing.entries()) {
+      known.set(key, vectors[i]);
+      await db().query('insert into passage_vector (key, vector) values ($1, $2) on conflict do nothing', [
+        key,
+        vectors[i],
+      ]);
+    }
   }
   return keys.map((key) => known.get(key)!);
 }

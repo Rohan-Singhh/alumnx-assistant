@@ -8,8 +8,7 @@ import { config } from '../src/platform/config';
 import { db } from '../src/platform/db';
 import people from './profiles.json';
 
-if (config.geminiBaseUrl)
-  console.log('Running on stand-ins. This says nothing about the real portal or model.\n');
+if (config.isDemo) console.log('Running on stand-ins. This says nothing about the real portal or model.\n');
 for (const [name, text] of Object.entries(people)) {
   const resume = redact(text);
   const raw = await searchByResume(resume);

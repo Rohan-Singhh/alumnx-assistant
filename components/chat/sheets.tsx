@@ -297,7 +297,7 @@ function Memory({ onDeleted }: { onDeleted: () => void }) {
           <p>
             Your chats and this profile are stored. Your resume file is not. Phone numbers and emails are
             removed where I can find them before the AI model reads it, and the jobs portal only gets your job
-            titles, skills and years. The Alumnx team can read chats to improve the assistant.
+            titles, skills and years. The Alumnx team can read chats, and what is sent to the AI model.
           </p>
           {sure ? (
             <div className={styles.confirm}>

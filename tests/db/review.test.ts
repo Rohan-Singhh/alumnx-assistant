@@ -146,7 +146,8 @@ test('a call that timed out is counted at its worst case', async () => {
 });
 
 test('health reports a missing setting instead of crashing or saying all is well', async () => {
-  expect(await checkHealth()).toMatchObject({ ok: true });
+  // Alumnx's gateway is a custom address too, so the address alone doesn't make it a demo.
+  expect(await checkHealth()).toMatchObject({ ok: true, demo: false });
   const secret = process.env.SESSION_SECRET;
   delete process.env.SESSION_SECRET;
   expect(await checkHealth()).toMatchObject({ ok: false, sessions: false, database: true });

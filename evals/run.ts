@@ -82,6 +82,7 @@ async function run(q: Question) {
   let last: Awaited<ReturnType<typeof ask>> = { ms: 0, error: 'not asked' };
   let nano = 0;
   for (const text of q.turns) {
+    if (!health.demo) await new Promise((r) => setTimeout(r, 7000)); // the gateway allows 30 requests a minute
     last = await ask(cookie, conversationId, text);
     nano += last.turn?.costNano ?? 0;
   }
@@ -111,7 +112,7 @@ if (health.demo)
 const results: Awaited<ReturnType<typeof run>>[] = [];
 const queue = [...questions];
 await Promise.all(
-  Array.from({ length: Number(process.env.EVAL_PARALLEL ?? 4) }, async () => {
+  Array.from({ length: health.demo ? 4 : 1 }, async () => {
     for (let q = queue.shift(); q; q = queue.shift())
       results.push(
         await run(q).catch((e) => ({

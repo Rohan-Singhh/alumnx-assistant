@@ -16,11 +16,11 @@ const PRICES: Price[] = [
     output: 1500,
   },
   {
-    id: 'embedding-2',
-    models: /^gemini-embedding-2/,
+    id: 'embedding-001',
+    models: /^gemini-embedding-001/,
     from: '2026-01-01',
-    input: 200,
-    cached: 200,
+    input: 150,
+    cached: 150,
     output: 0,
   },
 ];

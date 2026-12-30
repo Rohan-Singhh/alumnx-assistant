@@ -11,14 +11,19 @@ export const config = {
   get geminiKey() {
     return required('GEMINI_API_KEY');
   },
+  /** Where the key works, if not at Google itself. The hunt's keys only work through Alumnx's own address. */
   get geminiBaseUrl() {
-    return process.env.GEMINI_BASE_URL;
+    return process.env.GEMINI_BASE_URL || undefined;
   },
   get model() {
     return process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
   },
   get embeddingModel() {
-    return process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2';
+    return process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001';
+  },
+  /** Set only by `npm run demo`, where fixed rules answer instead of a model. */
+  get isDemo() {
+    return process.env.DEMO === 'yes';
   },
   get portalUrl() {
     return process.env.ALUMNX_MCP_URL || undefined;
@@ -30,7 +35,7 @@ export const config = {
     return process.env.CRON_SECRET || undefined;
   },
   get dailyBudget() {
-    return { public: usd(process.env.DAILY_BUDGET_USD, 0.3), eval: usd(process.env.EVAL_BUDGET_USD, 0.3) };
+    return { public: usd(process.env.DAILY_BUDGET_USD, 0.2), eval: usd(process.env.EVAL_BUDGET_USD, 0.1) };
   },
 };
 

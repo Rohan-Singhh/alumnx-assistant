@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { clear, db, newVisitor } from '../setup-db';
 import * as gemini from '../fakes/gemini';
 import * as portal from '../fakes/portal';
@@ -10,6 +10,7 @@ import { runTurn } from '../../src/platform/run-turn';
 import { getCost, getTurn, setRating } from '../../src/platform/queries';
 import { costOf, priceFor } from '../../src/costs/prices';
 import { claimTurn } from '../../src/platform/turns';
+import { chunks } from '../../src/knowledge/chunks';
 import { labelDueTurns } from '../../src/labels/process';
 import { loadDashboard } from '../../src/dashboard/load';
 
@@ -95,6 +96,15 @@ test.each(['Tuition?', 'फीस कितनी है?', 'kitna paisa lagega'
     expect(JSON.stringify(gemini.requests[0])).toContain('<passage ');
   },
 );
+test('all passages are prepared in one request, and only once', async () => {
+  await db().query('truncate passage_vector');
+  vi.resetModules();
+  const { byMeaning } = await import('../../src/knowledge/meaning');
+  gemini.embedRequests.length = 0;
+  await byMeaning('fees', '', { pool: 'public' });
+  await byMeaning('dates', '', { pool: 'public' });
+  expect(gemini.embedRequests.sort((a, b) => b - a)).toEqual([chunks.length, 1, 1]);
+});
 test('a greeting costs no search', async () => {
   await send('hi');
   expect((await db().query("select 1 from model_call where stage = 'search'")).rowCount).toBe(0);

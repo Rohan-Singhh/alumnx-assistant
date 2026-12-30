@@ -21,6 +21,8 @@ export const script: (
   Part[] | { status: number } | { empty: string } | { delayMs: number; parts: Part[] }
 )[] = [];
 export const requests: Body[] = [];
+/** How many texts each embedding request held. */
+export const embedRequests: number[] = [];
 
 function agent(body: Body): Part[] {
   const last = body.contents.at(-1)!;
@@ -218,6 +220,7 @@ export function startGemini(port = 0, delayMs = 0): Promise<{ url: string; close
             requests?: { content: Content }[];
             content?: Content;
           };
+          embedRequests.push(many?.length ?? 1);
           const values = (c: Content) => ({ values: fakeVector(c.parts.map((p) => p.text).join(' ')) });
           res.setHeader('content-type', 'application/json');
           res.end(

@@ -8,6 +8,8 @@ Now two searches run, one on words and one on meaning, and the five passages the
 
 There are 51 passages. They fit in memory, so I didn't add a vector database.
 
+The search by meaning uses `gemini-embedding-001`. My submitted plan said Gemini Embedding 2, but that takes one text per request, and the hunt's key allows 30 requests a minute. The older model takes all 51 passages in one.
+
 ### Cutting the document at its own headings
 
 Fixed-size chunks would have split the fee table and left a price without its plan. The document already has headings, so I cut there. A long table is split between rows and repeats its header.

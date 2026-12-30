@@ -22,7 +22,7 @@ npm run demo
 
 Open http://localhost:3000. In demo mode the answers follow fixed rules and the jobs are made up.
 
-For real ones, copy `.env.example` to `.env.local`, fill it in, then run `npm run db:migrate` and `npm run dev`. It needs `DATABASE_URL`, `SESSION_SECRET`, `GEMINI_API_KEY` and `ALUMNX_MCP_URL`. `EVAL_SECRET` and `CRON_SECRET` are for the tests below and the daily label run. `/api/health` says what is missing, and whether you're in demo mode.
+For real ones, copy `.env.example` to `.env.local`, fill it in, then run `npm run db:migrate` and `npm run dev`. It needs `DATABASE_URL`, `SESSION_SECRET`, `GEMINI_API_KEY` and `ALUMNX_MCP_URL`. A key from the hunt also needs `GEMINI_BASE_URL`. `EVAL_SECRET` and `CRON_SECRET` are for the tests below and the daily label run. `/api/health` says what is missing, and whether you're in demo mode.
 
 To check it:
 
@@ -79,4 +79,4 @@ Start reading at [`run-turn.ts`](src/platform/run-turn.ts), which handles one me
 - Years of experience count all work, not only work in the same field.
 - Hindi and Hinglish work, but some of the checks only understand English.
 
-More: [why it is built this way](docs/decisions.md), [what I tested](docs/testing.md), [the design I submitted](docs/architecture.pdf). The storage has become simpler since that PDF. The model, prompt, tools and search are the same.
+More: [why it is built this way](docs/decisions.md), [what I tested](docs/testing.md), [the design I submitted](docs/architecture.pdf). The storage has become simpler since that PDF. The model, prompt and tools are the same. The embedding model [changed](docs/decisions.md).

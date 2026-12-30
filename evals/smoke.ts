@@ -40,6 +40,7 @@ class Visitor {
     body.set('clientMessageId', randomUUID());
     body.set('text', text);
     if (file) body.set('file', new File([fs.readFileSync(path.join(fixtures, file))], file));
+    if (!health.demo) await new Promise((r) => setTimeout(r, 6000)); // the gateway allows 30 requests a minute
     const response = await this.get('/api/messages', { method: 'POST', body });
     const raw = (await response.text()).trim();
     if (!response.ok) return { error: JSON.parse(raw).message ?? String(response.status) };

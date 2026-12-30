@@ -18,11 +18,11 @@ export async function checkHealth() {
   const model = isSet(() => config.geminiKey);
   const portal = isSet(() => config.portalUrl);
   const priced = priceFor(config.model, today()).id !== 'unknown';
-  // True when a stand-in answers instead of Gemini. A live site must say false.
-  const demo = !!config.geminiBaseUrl;
+  const demo = config.isDemo; // a live site must say false
   return {
     ok: database && sessions && model && portal && priced,
     demo,
+    gateway: !!config.geminiBaseUrl, // a key from the hunt needs this to be true
     database,
     sessions,
     model,

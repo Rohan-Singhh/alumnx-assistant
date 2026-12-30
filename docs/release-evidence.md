@@ -8,7 +8,7 @@ What was checked before this release, and what wasn't.
 | Code tested  | branch `fix/alumnx-release`, `6f4811c`                                                                    |
 | Started from | `63b7cc5`                                                                                                                      |
 | Where        | Node 22, Postgres 16, a separate database for tests and one for the build                                                      |
-| Model        | A rule-based stand-in. The app is set up for `gemini-3.1-flash-lite` and `gemini-embedding-2`, and has not called either yet    |
+| Model        | A rule-based stand-in. The app is set up for `gemini-3.1-flash-lite` and `gemini-embedding-001`, and has not called either yet    |
 | Jobs portal  | A stand-in with made-up companies                                                                                              |
 | Live site    | None yet                                                                                                                       |
 
@@ -51,7 +51,8 @@ Worked out from Google's published prices, with assumed token counts. Not measur
 | One question, with its label | 3,600 / 240 | $0.0013, about ₹0.12 |
 | One resume match, with its label | 8,100 / 2,840 | $0.0063, about ₹0.58 |
 
-- The daily cap of $0.30 covers about 240 questions, or about 45 resumes.
+- The key from the hunt has ₹50 ($0.55) a month, and 30 requests a minute for everyone together. A question takes three or four.
+- The daily cap is $0.20, about 160 questions or 30 resumes, so one busy day can't use up the month.
 - One network can send 80 messages a day, and a resume counts as four. Several judges in one office share that. `IP_UNITS_PER_DAY` changes it.
 - The app counts the tokens Google reports for each call. The money is my estimate from the price list.
 
