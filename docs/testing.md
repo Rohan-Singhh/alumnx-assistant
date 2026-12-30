@@ -48,7 +48,7 @@ It needs the database from `docker compose up -d`.
 
 ## On a live site
 
-These need a deployed site and real keys. None has been run on one yet.
+These need a deployed site and real keys. The first has passed on the live site. The others are still to do.
 
 | Command | What it does |
 |---|---|

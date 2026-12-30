@@ -74,7 +74,7 @@ Start reading at [`run-turn.ts`](src/platform/run-turn.ts), which handles one me
 
 ## Where it stands
 
-- **Not run on the real model or portal yet.** Everything so far was tested with stand-ins. [What passed, and what is still open](docs/release-evidence.md).
+- The main flows work live, on real Gemini and the real jobs portal. The 40 test questions have not been scored on it yet. [What passed, and what is still open](docs/release-evidence.md).
 - The right passage is in the top five for 45 of 50 test questions, measured with a small open model in place of Gemini's.
 - On claims nobody tuned it for, the source check stopped 21 of 30 false ones. It is good at fees, dates and plans, and weak when two real quotes are mixed up. [Details](docs/testing.md).
 - Scanned resumes are turned away. There is no OCR.
