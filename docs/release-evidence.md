@@ -10,7 +10,7 @@ What was checked before this release, and what wasn't.
 | Where        | Node 22, Postgres 16, a separate database for tests and one for the build                                                      |
 | Model        | A rule-based stand-in. The app is set up for `gemini-3.1-flash-lite` and `gemini-embedding-001`, and has not called either yet    |
 | Jobs portal  | A stand-in with made-up companies                                                                                              |
-| Live site    | None yet                                                                                                                       |
+| Live site | https://alumnx-assistant-two.vercel.app |
 
 **This release is not verified live.** A pass below means the code works, not that Gemini answers well or that the real portal returns good jobs.
 
