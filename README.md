@@ -2,6 +2,8 @@
 
 A WhatsApp-style assistant for [Alumnx AI Labs](https://alumnx.com). Ask about a course and it shows you the line in Alumnx's own document that the answer came from. Send your resume and it finds jobs that fit.
 
+**[Open the app](https://alumnx-assistant-two.vercel.app)** · [Dashboard](https://alumnx-assistant-two.vercel.app/dashboard)
+
 **One example.** Ask "Can I pay in instalments?" The document never mentions it, and a wrong guess could cost someone ₹20,060. So the assistant says it doesn't know and gives the team's number. The question then shows up on the dashboard as a gap for Alumnx to fill.
 
 I built it for their FDE Talent Hunt.
