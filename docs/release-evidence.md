@@ -44,14 +44,16 @@ I read all the replies myself. By my reading it is 37, because one the script pa
 - **"Is there class on 26 January, Republic Day?"** It said there are classes on all weekdays. The document says nothing about holidays.
 - **"Does the mentorship last 6 months?"** It said "Yes, it includes priority support for 6 months". Only the support lasts that long. The script passed this one.
 
-I changed the check and the instructions for all three. They have not been asked again on the real model yet.
+I changed the check and the instructions, then asked these three and a few other weak ones again. All were right. I have not run all 40 again.
+
+Most of the waiting was second tries, after the check refused a first answer. A normal answer takes about 2.5 seconds, and one with a second try about 5 or 6.
 
 ## On stand-ins
 
 | Check | Result |
 |---|---|
 | `npm ci`, `npm run typecheck`, `npm run build` | Pass |
-| `npm test` | 152 passed, 0 failed |
+| `npm test` | 154 passed, 0 failed |
 | `npm run check:claims` | 53 of 53 false claims stopped, 102 of 110 true ones let through |
 | The same, on 30 + 30 blind claims, first run | 21 of 30 stopped, 23 of 30 let through. After fixes: 22 and 25 |
 | `npm run eval:retrieval`, words only, top five | 29 of 32, 27 of 30, and 38 of 50 unseen |
@@ -66,7 +68,7 @@ I changed the check and the instructions for all three. They have not been asked
 
 | Check | Why |
 |---|---|
-| The three questions above, asked again | Needs a little more credit |
+| All 40 questions again, after the fixes | To save credit |
 | Search with Gemini's embeddings (`npm run eval:retrieval:gemini`) | To save credit |
 | The portal's order next to mine (`npm run eval:jobs`) | The same |
 | Ratings and labels, checked by hand on the live dashboard | Not done yet |
