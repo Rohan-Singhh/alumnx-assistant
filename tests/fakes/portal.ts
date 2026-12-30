@@ -137,5 +137,3 @@ export function startPortal(port = 0): Promise<{ url: string; close: () => void 
     );
   });
 }
-if (process.argv[1]?.endsWith('portal.ts'))
-  startPortal(5602).then((s) => console.log('fake portal at', s.url));

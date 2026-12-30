@@ -1,24 +1,25 @@
 {
   "name": "alumnx-assistant",
   "private": true,
+  "description": "WhatsApp-style assistant for Alumnx AI Labs: sourced answers and resume-to-job matching.",
+  "repository": "github:Rohan-Singhh/alumnx-assistant",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "dev": "next dev",
+    "demo": "tsx scripts/demo.ts",
     "build": "npm run db:migrate && next build",
     "start": "next start",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "eval:retrieval": "tsx evals/retrieval.ts",
-    "check:claims": "tsx tests/unit/check-report.ts",
-    "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "kb:build": "node scripts/build-kb.mjs",
     "eval": "tsx --env-file-if-exists=.env.local evals/run.ts",
-    "fake:gemini": "tsx tests/fakes/gemini.ts",
-    "fake:portal": "tsx tests/fakes/portal.ts"
+    "eval:retrieval": "tsx evals/retrieval.ts",
+    "check:claims": "tsx tests/unit/check-report.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^6.0.1",

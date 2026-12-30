@@ -14,6 +14,8 @@ const csp = [
 
 export default {
   poweredByHeader: false,
+  devIndicators: false,
+  agentRules: false,
   serverExternalPackages: ['word-extractor', 'mammoth', 'pg'],
   headers: async () => [
     {

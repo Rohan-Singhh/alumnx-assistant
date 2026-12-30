@@ -272,5 +272,3 @@ export function startGemini(port = 0, delayMs = 0): Promise<{ url: string; close
     }),
   );
 }
-if (process.argv[1]?.endsWith('gemini.ts'))
-  startGemini(5601, 700).then((s) => console.log('fake Gemini at', s.url));

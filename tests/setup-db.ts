@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-process.env.DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5544/assistant_test';
+import { TEST_DATABASE_URL } from './global-setup';
+process.env.DATABASE_URL = TEST_DATABASE_URL;
 process.env.SESSION_SECRET = 'test-secret';
 process.env.GEMINI_API_KEY = 'test';
 const { db } = await import('../src/platform/db');
