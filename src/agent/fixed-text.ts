@@ -46,7 +46,7 @@ const MISSING: Record<Lang, ((topic: string) => string)[]> = {
   en: [
     (t) => `I don’t have anything on ${t}, so I won’t guess.`,
     (t) => `The Alumnx document I answer from doesn’t cover ${t}.`,
-    (t) => `I looked, but ${t} isn’t in what Alumnx has given me.`,
+    (t) => `I looked for something on ${t}, but Alumnx’s document doesn’t mention it.`,
   ],
   hi: [(t) => `मेरे पास ${t} की जानकारी नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।`],
   hinglish: [(t) => `Mere paas ${t} ki jaankari nahi hai, isliye main guess nahi karunga.`],

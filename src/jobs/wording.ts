@@ -33,7 +33,13 @@ export function shortlistSummary(
   if (count.close) return `${none} These came closest, so you can see what’s missing.${vague}`;
   if (count.unscored)
     return `${none} ${count.unscored === 1 ? 'This one has a fitting title, but its post says' : 'These have fitting titles, but their posts say'} too little to score.`;
-  return `${none} Want me to look in any city, or at a different role?`;
+  const wider =
+    wants.mode && wants.mode !== 'any'
+      ? 'include other ways of working'
+      : wants.cities.length
+        ? 'look in any city'
+        : '';
+  return `${none} Want me to ${wider ? `${wider}, or try` : 'try'} a different role?`;
 }
 
 export function searchSummary(

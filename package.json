@@ -19,6 +19,9 @@
     "kb:build": "node scripts/build-kb.mjs",
     "eval": "tsx --env-file-if-exists=.env.local evals/run.ts",
     "eval:retrieval": "tsx evals/retrieval.ts",
+    "eval:retrieval:gemini": "tsx --env-file-if-exists=.env.local evals/retrieval.ts --gemini",
+    "eval:jobs": "tsx --env-file-if-exists=.env.local evals/jobs.ts",
+    "smoke": "tsx evals/smoke.ts",
     "check:claims": "tsx tests/unit/check-report.ts"
   },
   "dependencies": {

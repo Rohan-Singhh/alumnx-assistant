@@ -1,10 +1,16 @@
-// Does the keyword half of the search find the passage each answer needs? Runs in a second and calls no model.
-// Usage: npm run eval:retrieval
+// Does the search find every passage an answer needs?
+// npm run eval:retrieval          the keyword half. Runs in a second and calls no model.
+// npm run eval:retrieval:gemini   both halves, with Gemini's embeddings. Needs GEMINI_API_KEY and DATABASE_URL,
+//                                 and spends well under a cent from the evaluation budget.
 import fs from 'node:fs';
 import path from 'node:path';
 import { words } from '../src/agent/check/text';
 import { chunks } from '../src/knowledge/chunks';
 import { byKeywords } from '../src/knowledge/keywords';
+import { byMeaning } from '../src/knowledge/meaning';
+import { combine, PASSAGES } from '../src/knowledge/search';
+import { config } from '../src/platform/config';
+import { db } from '../src/platform/db';
 
 type Case = { q: string; before?: string; needs: string[] };
 const read = (name: string) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, name), 'utf8'));
@@ -21,25 +27,58 @@ const planned: Case[] = read('questions.json')
 const reworded: Case[] = read('retrieval-questions.json');
 const unseen: Case[] = read('retrieval-fresh.json');
 
-for (const [name, cases] of Object.entries({
+const sets = {
   'the 40 questions': planned,
   'worded differently': reworded,
   'written without seeing the search': unseen,
-})) {
-  for (const limit of [3, 4, 5, 6]) {
-    let tokens = 0;
-    const missed = cases.filter((c) => {
-      const found = byKeywords(c.q, c.before).slice(0, limit);
-      tokens += found.reduce((sum, chunk) => sum + (chunk.path.length + chunk.text.length) / 4, 0);
-      return !c.needs.every((need) => found.some((chunk) => has(chunk.text, need)));
-    });
-    console.log(
-      `${name}, top ${limit}: ${cases.length - missed.length} of ${cases.length}, about ${Math.round(tokens / cases.length)} tokens`,
-    );
-    if (limit === 5 && name !== 'written without seeing the search')
-      for (const c of missed) console.log('   missed:', c.q, '|', c.needs.join(' + '));
+};
+if (process.argv.includes('--gemini')) await withGemini();
+else keywordsOnly();
+
+function keywordsOnly() {
+  for (const [name, cases] of Object.entries(sets)) {
+    for (const limit of [3, 4, 5, 6]) {
+      let tokens = 0;
+      const missed = cases.filter((c) => {
+        const found = byKeywords(c.q, c.before).slice(0, limit);
+        tokens += found.reduce((sum, chunk) => sum + (chunk.path.length + chunk.text.length) / 4, 0);
+        return !c.needs.every((need) => found.some((chunk) => has(chunk.text, need)));
+      });
+      console.log(
+        `${name}, top ${limit}: ${cases.length - missed.length} of ${cases.length}, about ${Math.round(tokens / cases.length)} tokens`,
+      );
+      if (limit === 5 && name !== 'written without seeing the search')
+        for (const c of missed) console.log('   missed:', c.q, '|', c.needs.join(' + '));
+    }
   }
 }
+
+/** Each search on its own and both together, in the way the app combines them. A failed call stops the run. */
+async function withGemini() {
+  if (config.geminiBaseUrl) throw new Error('GEMINI_BASE_URL is set, so this would measure the stand-in');
+  console.log(`${config.embeddingModel}, all needed passages in the top ${PASSAGES}:`);
+  for (const [name, cases] of Object.entries(sets)) {
+    const found = { words: 0, meaning: 0, both: 0 };
+    const missed: Case[] = [];
+    for (const c of cases) {
+      const words = byKeywords(c.q, c.before);
+      const meaning = await byMeaning(c.q, c.before ?? '', { pool: 'eval' });
+      const covers = (list: typeof chunks) =>
+        c.needs.every((need) => list.slice(0, PASSAGES).some((chunk) => has(chunk.text, need)));
+      if (covers(words)) found.words++;
+      if (covers(meaning)) found.meaning++;
+      if (covers(combine([words, meaning]))) found.both++;
+      else missed.push(c);
+    }
+    const of = cases.length;
+    console.log(
+      `${name}: words ${found.words}/${of}, meaning ${found.meaning}/${of}, both ${found.both}/${of}`,
+    );
+    for (const c of missed) console.log('   missed:', c.q, '|', c.needs.join(' + '));
+  }
+  await db().end();
+}
+
 const lost = [...planned, ...reworded]
   .flatMap((c) => c.needs)
   .filter((need) => !chunks.some((chunk) => has(chunk.text, need)));

@@ -93,6 +93,9 @@ async function run(q: Question) {
     question: q.turns.at(-1),
     passed: !problems.length,
     problems,
+    failed: !reply,
+    saidMissing: !!reply?.blocks.some((b) => b.source === 'missing'),
+    saidForbidden: problems.some((p) => p.startsWith('says ')),
     readBy: q.judge,
     reply: reply?.blocks.map((b) => `[${b.source}] ${b.text}`),
     quotes: reply?.blocks.flatMap((b) => ('cites' in b ? b.cites.map((c) => c.text) : [])),
@@ -100,6 +103,10 @@ async function run(q: Question) {
     nano,
   };
 }
+
+const health = (await fetch(`${base}/api/health`).then((r) => r.json())) as { demo: boolean };
+if (health.demo)
+  console.log('This site runs on stand-ins. The score below says nothing about the real model.\n');
 
 const results: Awaited<ReturnType<typeof run>>[] = [];
 const queue = [...questions];
@@ -113,6 +120,9 @@ await Promise.all(
           question: q!.turns.at(-1),
           passed: false,
           problems: [String(e)],
+          failed: true,
+          saidMissing: false,
+          saidForbidden: false,
           readBy: q!.judge,
           reply: undefined,
           quotes: undefined,
@@ -136,6 +146,13 @@ const summary = {
       `${results.filter((r) => r.type === t && r.passed).length}/${results.filter((r) => r.type === t).length}`,
     ]),
   ),
+  // What kind of wrong matters more than how many.
+  saidSomethingFalse: results.filter((r) => r.saidForbidden).map((r) => r.id),
+  gaveUpOnAKnownAnswer: results
+    .filter((r) => r.type === 'answer' && !r.passed && r.saidMissing)
+    .map((r) => r.id),
+  noReply: results.filter((r) => r.failed).map((r) => r.id),
+  standIns: health.demo,
   medianMs: times[Math.floor(times.length / 2)],
   slowestMs: times.at(-1),
   dollars: results.reduce((n, r) => n + r.nano, 0) / 1e9,
@@ -144,7 +161,7 @@ for (const r of results.filter((x) => !x.passed))
   console.log(`${r.id} ${r.question}\n   ${r.problems.join('; ')}\n   ${r.reply?.join('\n   ') ?? ''}`);
 console.log(summary);
 console.log('A pass here means the right words are present. Read the replies marked "readBy" yourself.');
-if (!only) {
+if (!only && !health.demo) {
   fs.mkdirSync(path.join(dir, 'results'), { recursive: true });
   fs.writeFileSync(
     path.join(dir, 'results', `${summary.at.slice(0, 16).replace(':', '')}.json`),
