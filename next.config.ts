@@ -16,6 +16,7 @@ export default {
   poweredByHeader: false,
   devIndicators: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ['word-extractor', 'mammoth', 'pg'],
   headers: async () => [
     {
